@@ -1379,7 +1379,9 @@
       const WIDTH = 960;
       const HEIGHT = 600;
       const GROUND_Y = 505;
+      const RENDER_CACHE_SCALE = Math.min(window.devicePixelRatio || 1, 2);
       const FIXED_TIMESTEP = 1 / 60;
+      const MAX_FRAME_DELTA = 0.25;
       const MAX_VISUAL_PARTICLES = 192;
       const PARTICLE_COLOR = Object.freeze({
         DUST: 0,
@@ -1479,6 +1481,16 @@
       ];
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
+      const architectureCache = document.createElement("canvas");
+      architectureCache.width = WIDTH * RENDER_CACHE_SCALE;
+      architectureCache.height = HEIGHT * RENDER_CACHE_SCALE;
+      const architectureCacheContext = architectureCache.getContext("2d");
+      architectureCacheContext.setTransform(RENDER_CACHE_SCALE, 0, 0, RENDER_CACHE_SCALE, 0, 0);
+      const courseCache = document.createElement("canvas");
+      courseCache.width = WIDTH * RENDER_CACHE_SCALE;
+      courseCache.height = HEIGHT * RENDER_CACHE_SCALE;
+      const courseCacheContext = courseCache.getContext("2d");
+      courseCacheContext.setTransform(RENDER_CACHE_SCALE, 0, 0, RENDER_CACHE_SCALE, 0, 0);
       const playerStatus = document.getElementById("player-state");
       const chordStatus = document.getElementById("chord-status");
       const plasterStatus = document.getElementById("plaster-status");
@@ -1770,9 +1782,13 @@
 
       function resizeCanvas() {
         const bounds = canvas.getBoundingClientRect();
-        const pixelRatio = window.devicePixelRatio || 1;
-        canvas.width = Math.round(bounds.width * pixelRatio);
-        canvas.height = Math.round(bounds.height * pixelRatio);
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.round(bounds.width * pixelRatio);
+        const height = Math.round(bounds.height * pixelRatio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
         context.setTransform(
           canvas.width / WIDTH,
           0,
@@ -1781,6 +1797,23 @@
           0,
           0
         );
+      }
+
+      function cacheArchitectureLayer() {
+        if (!architectureCacheContext) {
+          return;
+        }
+        architectureCacheContext.clearRect(0, 0, WIDTH, HEIGHT);
+        drawArchitecture(architectureCacheContext);
+      }
+
+      function cacheCourseLayer() {
+        if (!courseCacheContext) {
+          return;
+        }
+        courseCacheContext.clearRect(0, 0, WIDTH, HEIGHT);
+        drawScaffolding(courseCacheContext);
+        drawCoursePlatforms(courseCacheContext);
       }
 
       function ensureAudioContext() {
@@ -2125,51 +2158,51 @@
         context.stroke();
       }
 
-      function drawColumn(x, top, width) {
+      function drawColumn(targetContext, x, top, width) {
         const bottom = GROUND_Y;
         const capitalWidth = width + 28;
-        const stone = context.createLinearGradient(x - width / 2, 0, x + width / 2, 0);
+        const stone = targetContext.createLinearGradient(x - width / 2, 0, x + width / 2, 0);
         stone.addColorStop(0, "#786047");
         stone.addColorStop(0.2, "#c2a77a");
         stone.addColorStop(0.5, "#e0c99a");
         stone.addColorStop(0.78, "#ad8d62");
         stone.addColorStop(1, "#614a34");
 
-        context.fillStyle = "rgba(23, 16, 11, 0.35)";
-        context.fillRect(x - capitalWidth / 2 + 8, top + 7, capitalWidth, bottom - top);
-        context.fillStyle = stone;
-        context.fillRect(x - width / 2, top + 28, width, bottom - top - 48);
+        targetContext.fillStyle = "rgba(23, 16, 11, 0.35)";
+        targetContext.fillRect(x - capitalWidth / 2 + 8, top + 7, capitalWidth, bottom - top);
+        targetContext.fillStyle = stone;
+        targetContext.fillRect(x - width / 2, top + 28, width, bottom - top - 48);
 
-        context.fillStyle = "#b99b6d";
-        context.fillRect(x - capitalWidth / 2, top + 14, capitalWidth, 17);
-        context.fillRect(x - capitalWidth / 2 - 4, top + 31, capitalWidth + 8, 8);
-        context.fillRect(x - capitalWidth / 2 - 5, bottom - 24, capitalWidth + 10, 14);
-        context.fillStyle = "#5b4430";
-        context.fillRect(x - capitalWidth / 2 - 10, bottom - 10, capitalWidth + 20, 10);
+        targetContext.fillStyle = "#b99b6d";
+        targetContext.fillRect(x - capitalWidth / 2, top + 14, capitalWidth, 17);
+        targetContext.fillRect(x - capitalWidth / 2 - 4, top + 31, capitalWidth + 8, 8);
+        targetContext.fillRect(x - capitalWidth / 2 - 5, bottom - 24, capitalWidth + 10, 14);
+        targetContext.fillStyle = "#5b4430";
+        targetContext.fillRect(x - capitalWidth / 2 - 10, bottom - 10, capitalWidth + 20, 10);
 
         for (let flute = -2; flute <= 2; flute += 1) {
           const fluteX = x + flute * (width / 6);
-          context.strokeStyle = flute % 2 === 0
+          targetContext.strokeStyle = flute % 2 === 0
             ? "rgba(244, 220, 174, 0.58)"
             : "rgba(78, 56, 38, 0.35)";
-          context.lineWidth = 2;
-          context.beginPath();
-          context.moveTo(fluteX, top + 38);
-          context.lineTo(fluteX, bottom - 28);
-          context.stroke();
+          targetContext.lineWidth = 2;
+          targetContext.beginPath();
+          targetContext.moveTo(fluteX, top + 38);
+          targetContext.lineTo(fluteX, bottom - 28);
+          targetContext.stroke();
         }
 
-        context.strokeStyle = "rgba(74, 52, 34, 0.64)";
-        context.lineWidth = 1;
-        context.beginPath();
-        context.moveTo(x - capitalWidth / 2, top + 24);
-        context.lineTo(x + capitalWidth / 2, top + 24);
-        context.moveTo(x - capitalWidth / 2 - 4, bottom - 18);
-        context.lineTo(x + capitalWidth / 2 + 4, bottom - 18);
-        context.stroke();
+        targetContext.strokeStyle = "rgba(74, 52, 34, 0.64)";
+        targetContext.lineWidth = 1;
+        targetContext.beginPath();
+        targetContext.moveTo(x - capitalWidth / 2, top + 24);
+        targetContext.lineTo(x + capitalWidth / 2, top + 24);
+        targetContext.moveTo(x - capitalWidth / 2 - 4, bottom - 18);
+        targetContext.lineTo(x + capitalWidth / 2 + 4, bottom - 18);
+        targetContext.stroke();
       }
 
-      function drawArchitecture() {
+      function drawArchitecture(targetContext = context) {
         const arches = [
           [28, 230, 383, 185],
           [232, 728, 356, 151],
@@ -2177,135 +2210,135 @@
         ];
 
         for (const [left, right, baseY, controlY] of arches) {
-          context.strokeStyle = "rgba(44, 31, 22, 0.62)";
-          context.lineWidth = 31;
-          context.lineCap = "round";
-          context.beginPath();
-          context.moveTo(left, baseY);
-          context.bezierCurveTo(left, controlY, right, controlY, right, baseY);
-          context.stroke();
+          targetContext.strokeStyle = "rgba(44, 31, 22, 0.62)";
+          targetContext.lineWidth = 31;
+          targetContext.lineCap = "round";
+          targetContext.beginPath();
+          targetContext.moveTo(left, baseY);
+          targetContext.bezierCurveTo(left, controlY, right, controlY, right, baseY);
+          targetContext.stroke();
 
-          context.strokeStyle = "#aa8a5e";
-          context.lineWidth = 23;
-          context.beginPath();
-          context.moveTo(left, baseY);
-          context.bezierCurveTo(left, controlY, right, controlY, right, baseY);
-          context.stroke();
+          targetContext.strokeStyle = "#aa8a5e";
+          targetContext.lineWidth = 23;
+          targetContext.beginPath();
+          targetContext.moveTo(left, baseY);
+          targetContext.bezierCurveTo(left, controlY, right, controlY, right, baseY);
+          targetContext.stroke();
 
-          context.strokeStyle = "rgba(239, 211, 158, 0.56)";
-          context.lineWidth = 2;
-          context.beginPath();
-          context.moveTo(left, baseY - 7);
-          context.bezierCurveTo(left, controlY - 5, right, controlY - 5, right, baseY - 7);
-          context.stroke();
+          targetContext.strokeStyle = "rgba(239, 211, 158, 0.56)";
+          targetContext.lineWidth = 2;
+          targetContext.beginPath();
+          targetContext.moveTo(left, baseY - 7);
+          targetContext.bezierCurveTo(left, controlY - 5, right, controlY - 5, right, baseY - 7);
+          targetContext.stroke();
         }
 
-        drawColumn(63, 346, 34);
-        drawColumn(245, 330, 40);
-        drawColumn(715, 330, 40);
-        drawColumn(897, 346, 34);
+        drawColumn(targetContext, 63, 346, 34);
+        drawColumn(targetContext, 245, 330, 40);
+        drawColumn(targetContext, 715, 330, 40);
+        drawColumn(targetContext, 897, 346, 34);
       }
 
-      function drawScaffolding() {
+      function drawScaffolding(targetContext = context) {
         const sections = [[14, 177], [783, 946]];
         for (const [left, right] of sections) {
           const levels = [282, 365, 449, 493];
-          context.lineCap = "square";
-          context.lineJoin = "round";
-          context.strokeStyle = "#3e2818";
-          context.lineWidth = 11;
+          targetContext.lineCap = "square";
+          targetContext.lineJoin = "round";
+          targetContext.strokeStyle = "#3e2818";
+          targetContext.lineWidth = 11;
           for (const x of [left + 14, left + 78, right - 14]) {
-            context.beginPath();
-            context.moveTo(x, 250);
-            context.lineTo(x, 501);
-            context.stroke();
+            targetContext.beginPath();
+            targetContext.moveTo(x, 250);
+            targetContext.lineTo(x, 501);
+            targetContext.stroke();
           }
 
-          context.strokeStyle = "#9a6738";
-          context.lineWidth = 7;
+          targetContext.strokeStyle = "#9a6738";
+          targetContext.lineWidth = 7;
           for (const y of levels) {
-            context.beginPath();
-            context.moveTo(left, y);
-            context.lineTo(right, y);
-            context.stroke();
+            targetContext.beginPath();
+            targetContext.moveTo(left, y);
+            targetContext.lineTo(right, y);
+            targetContext.stroke();
           }
 
-          context.lineWidth = 6;
+          targetContext.lineWidth = 6;
           for (const [x1, x2] of [[left + 16, left + 78], [left + 78, right - 16]]) {
-            context.beginPath();
-            context.moveTo(x1, 286);
-            context.lineTo(x2, 360);
-            context.moveTo(x2, 370);
-            context.lineTo(x1, 445);
-            context.stroke();
+            targetContext.beginPath();
+            targetContext.moveTo(x1, 286);
+            targetContext.lineTo(x2, 360);
+            targetContext.moveTo(x2, 370);
+            targetContext.lineTo(x1, 445);
+            targetContext.stroke();
           }
 
           for (const y of [277, 360, 444]) {
-            context.fillStyle = "#b3834d";
-            context.fillRect(left - 2, y - 5, right - left + 4, 10);
-            context.strokeStyle = "rgba(51, 32, 18, 0.7)";
-            context.lineWidth = 1;
-            context.beginPath();
-            context.moveTo(left, y + 1);
-            context.lineTo(right, y + 1);
-            context.stroke();
+            targetContext.fillStyle = "#b3834d";
+            targetContext.fillRect(left - 2, y - 5, right - left + 4, 10);
+            targetContext.strokeStyle = "rgba(51, 32, 18, 0.7)";
+            targetContext.lineWidth = 1;
+            targetContext.beginPath();
+            targetContext.moveTo(left, y + 1);
+            targetContext.lineTo(right, y + 1);
+            targetContext.stroke();
           }
 
-          context.fillStyle = "#d0a265";
+          targetContext.fillStyle = "#d0a265";
           for (const x of [left + 14, left + 78, right - 14]) {
             for (const y of levels) {
-              context.beginPath();
-              context.arc(x, y, 2.3, 0, Math.PI * 2);
-              context.fill();
+              targetContext.beginPath();
+              targetContext.arc(x, y, 2.3, 0, Math.PI * 2);
+              targetContext.fill();
             }
           }
         }
       }
 
-      function drawCoursePlatforms() {
+      function drawCoursePlatforms(targetContext = context) {
         for (const platform of state.environment.coursePlatforms) {
-          const wood = context.createLinearGradient(0, platform.y, 0, platform.y + platform.height);
+          const wood = targetContext.createLinearGradient(0, platform.y, 0, platform.y + platform.height);
           wood.addColorStop(0, "#c18a4d");
           wood.addColorStop(0.35, "#9a6337");
           wood.addColorStop(1, "#59381f");
 
-          context.fillStyle = "rgba(25, 16, 10, 0.4)";
-          context.fillRect(platform.x + 3, platform.y + platform.height, platform.width, 4);
-          context.fillStyle = "#57391f";
-          context.fillRect(platform.x, platform.y + 5, platform.width, platform.height - 5);
-          context.fillStyle = wood;
-          context.fillRect(platform.x, platform.y, platform.width, platform.height - 3);
+          targetContext.fillStyle = "rgba(25, 16, 10, 0.4)";
+          targetContext.fillRect(platform.x + 3, platform.y + platform.height, platform.width, 4);
+          targetContext.fillStyle = "#57391f";
+          targetContext.fillRect(platform.x, platform.y + 5, platform.width, platform.height - 5);
+          targetContext.fillStyle = wood;
+          targetContext.fillRect(platform.x, platform.y, platform.width, platform.height - 3);
 
           for (let boardX = platform.x; boardX < platform.x + platform.width; boardX += 31) {
             const boardWidth = Math.min(29, platform.x + platform.width - boardX);
-            context.strokeStyle = "rgba(69, 42, 23, 0.65)";
-            context.lineWidth = 1;
-            context.strokeRect(boardX + 0.5, platform.y + 1, boardWidth - 1, platform.height - 4);
-            context.strokeStyle = "rgba(242, 192, 120, 0.42)";
-            context.beginPath();
-            context.moveTo(boardX + 3, platform.y + 2);
-            context.lineTo(boardX + boardWidth - 4, platform.y + 2);
-            context.stroke();
+            targetContext.strokeStyle = "rgba(69, 42, 23, 0.65)";
+            targetContext.lineWidth = 1;
+            targetContext.strokeRect(boardX + 0.5, platform.y + 1, boardWidth - 1, platform.height - 4);
+            targetContext.strokeStyle = "rgba(242, 192, 120, 0.42)";
+            targetContext.beginPath();
+            targetContext.moveTo(boardX + 3, platform.y + 2);
+            targetContext.lineTo(boardX + boardWidth - 4, platform.y + 2);
+            targetContext.stroke();
           }
 
-          context.fillStyle = "#e0b56d";
+          targetContext.fillStyle = "#e0b56d";
           for (const nailX of [platform.x + 6, platform.x + platform.width - 6]) {
-            context.beginPath();
-            context.arc(nailX, platform.y + 6, 1.5, 0, Math.PI * 2);
-            context.fill();
+            targetContext.beginPath();
+            targetContext.arc(nailX, platform.y + 6, 1.5, 0, Math.PI * 2);
+            targetContext.fill();
           }
 
-          context.fillStyle = "#684324";
-          context.beginPath();
-          context.moveTo(platform.x + 8, platform.y + platform.height - 1);
-          context.lineTo(platform.x + 20, platform.y + platform.height - 1);
-          context.lineTo(platform.x + 13, platform.y + platform.height + 8);
-          context.closePath();
-          context.moveTo(platform.x + platform.width - 8, platform.y + platform.height - 1);
-          context.lineTo(platform.x + platform.width - 20, platform.y + platform.height - 1);
-          context.lineTo(platform.x + platform.width - 13, platform.y + platform.height + 8);
-          context.closePath();
-          context.fill();
+          targetContext.fillStyle = "#684324";
+          targetContext.beginPath();
+          targetContext.moveTo(platform.x + 8, platform.y + platform.height - 1);
+          targetContext.lineTo(platform.x + 20, platform.y + platform.height - 1);
+          targetContext.lineTo(platform.x + 13, platform.y + platform.height + 8);
+          targetContext.closePath();
+          targetContext.moveTo(platform.x + platform.width - 8, platform.y + platform.height - 1);
+          targetContext.lineTo(platform.x + platform.width - 20, platform.y + platform.height - 1);
+          targetContext.lineTo(platform.x + platform.width - 13, platform.y + platform.height + 8);
+          targetContext.closePath();
+          targetContext.fill();
         }
       }
 
@@ -2717,6 +2750,7 @@
         }
 
         createEnvironment();
+        cacheCourseLayer();
         setPlasterStatus(state.plaster.status, false);
         updateChordStatus();
         updateGameHUD();
@@ -4238,6 +4272,7 @@
       }
 
       function update(deltaTime) {
+        state.elapsed += deltaTime;
         const player = state.player;
         const wasGrounded = player.grounded;
         const direction = Number(state.input.right) - Number(state.input.left);
@@ -4313,12 +4348,20 @@
       function render() {
         drawBackground(state.elapsed);
         drawDome(state.elapsed);
-        drawArchitecture();
+        if (architectureCacheContext) {
+          context.drawImage(architectureCache, 0, 0, WIDTH, HEIGHT);
+        } else {
+          drawArchitecture();
+        }
         drawMosaicPanels(state.elapsed);
         drawCarillonConnections();
         drawBells(state.elapsed);
-        drawScaffolding();
-        drawCoursePlatforms();
+        if (courseCacheContext) {
+          context.drawImage(courseCache, 0, 0, WIDTH, HEIGHT);
+        } else {
+          drawScaffolding();
+          drawCoursePlatforms();
+        }
         drawGround(state.elapsed);
         drawGate(state.elapsed);
         drawReliquary(state.elapsed);
@@ -4331,10 +4374,9 @@
       function frame(timestamp) {
         const frameDelta = state.lastFrame === 0
           ? 0
-          : (timestamp - state.lastFrame) / 1000;
+          : Math.min(MAX_FRAME_DELTA, Math.max(0, (timestamp - state.lastFrame) / 1000));
         state.lastFrame = timestamp;
         if (state.mode === "playing" && !state.stage.selectorOpen) {
-          state.elapsed += frameDelta;
           state.accumulator += frameDelta;
           while (state.accumulator >= FIXED_TIMESTEP &&
               state.mode === "playing" &&
@@ -4407,6 +4449,7 @@
 
       function initializeGame() {
         loadProgress();
+        cacheArchitectureLayer();
         loadStage(1);
         setPlasterStatus(state.plaster.status, false);
         updateChordStatus();
