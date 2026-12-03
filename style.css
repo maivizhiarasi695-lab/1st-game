@@ -338,8 +338,7 @@
     }
 
     .hud-state[data-state="opening"]::before,
-    .hud-state[data-state="setting"]::before,
-    .hud-state[data-state="drying"]::before {
+    .hud-state[data-state="setting"]::before {
       background: #edbd6c;
       animation: status-glow 1.2s ease-in-out infinite alternate;
     }
@@ -385,8 +384,7 @@
       color: #9de2b5;
     }
 
-    .hud-plaster-item[data-stage="setting"] .hud-plaster-value,
-    .hud-plaster-item[data-stage="drying"] .hud-plaster-value {
+    .hud-plaster-item[data-stage="setting"] .hud-plaster-value {
       color: #f3c477;
     }
 
@@ -1172,8 +1170,7 @@
 
       .hud-timer[data-urgent="true"],
       .hud-state[data-state="opening"]::before,
-      .hud-state[data-state="setting"]::before,
-      .hud-state[data-state="drying"]::before {
+      .hud-state[data-state="setting"]::before {
         animation: none;
       }
 

@@ -38,13 +38,11 @@
       const PLASTER_GLOW_COLORS = Object.freeze({
         wet: "121, 220, 224",
         setting: "240, 202, 112",
-        drying: "232, 154, 94",
         dry: "131, 223, 184"
       });
       const PLASTER_BAR_COLORS = Object.freeze({
         wet: "#79dce0",
         setting: "#f0ca70",
-        drying: "#e89a5e",
         dry: "#83dfb8"
       });
       const STAGE_PROGRESS_KEY = "thr-harmonic-dome.progress.v1";
@@ -270,14 +268,14 @@
           animationTime: 0
         },
         mosaics: [
-          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.4, progress: 0, transition: 0 } },
-          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 2, dryingDuration: 3.2, progress: 0, transition: 0 } },
-          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.1, dryingDuration: 2.8, progress: 0, transition: 0 } },
-          { id: "lily-diamond", x: 96, y: 352, width: 48, height: 72, pattern: "diamond-grid", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.3, dryingDuration: 2.6, progress: 0, transition: 0 } },
-          { id: "fourfold-blossom", x: 160, y: 352, width: 48, height: 72, pattern: "quatrefoil", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.6, dryingDuration: 2.5, progress: 0, transition: 0 } },
-          { id: "pilgrims-maze", x: 96, y: 252, width: 48, height: 72, pattern: "labyrinth", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.2, dryingDuration: 2.7, progress: 0, transition: 0 } },
-          { id: "eightfold-star", x: 160, y: 252, width: 48, height: 72, pattern: "eight-point-star", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.5, dryingDuration: 2.3, progress: 0, transition: 0 } },
-          { id: "woven-crown", x: 240, y: 252, width: 48, height: 72, pattern: "interlace", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.9, progress: 0, transition: 0 } }
+          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", radius: 112, activated: false, pulse: 0, prerequisiteId: "lily-diamond", plasterSurface: true, plaster: { stage: "wet", timer: 0, settingDuration: 8, progress: 0, transition: 0 } },
+          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", radius: 112, activated: false, pulse: 0, prerequisiteId: "fourfold-blossom", plasterSurface: true, plaster: { stage: "wet", timer: 0, settingDuration: 12, progress: 0, transition: 0 } },
+          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", radius: 112, activated: false, pulse: 0, prerequisiteId: "pilgrims-maze", plasterSurface: true, plaster: { stage: "wet", timer: 0, settingDuration: 16, progress: 0, transition: 0 } },
+          { id: "lily-diamond", x: 96, y: 352, width: 48, height: 72, pattern: "diamond-grid", radius: 112, activated: false, pulse: 0, plasterSurface: false, plaster: { stage: "dry", timer: 0, settingDuration: 0, progress: 1, transition: 0 } },
+          { id: "fourfold-blossom", x: 160, y: 352, width: 48, height: 72, pattern: "quatrefoil", radius: 112, activated: false, pulse: 0, plasterSurface: false, plaster: { stage: "dry", timer: 0, settingDuration: 0, progress: 1, transition: 0 } },
+          { id: "pilgrims-maze", x: 96, y: 252, width: 48, height: 72, pattern: "labyrinth", radius: 112, activated: false, pulse: 0, plasterSurface: false, plaster: { stage: "dry", timer: 0, settingDuration: 0, progress: 1, transition: 0 } },
+          { id: "eightfold-star", x: 160, y: 252, width: 48, height: 72, pattern: "eight-point-star", radius: 112, activated: false, pulse: 0, plasterSurface: false, plaster: { stage: "dry", timer: 0, settingDuration: 0, progress: 1, transition: 0 } },
+          { id: "woven-crown", x: 240, y: 252, width: 48, height: 72, pattern: "interlace", radius: 112, activated: false, pulse: 0, plasterSurface: false, plaster: { stage: "dry", timer: 0, settingDuration: 0, progress: 1, transition: 0 } }
         ],
         plaster: {
           status: "Lime plaster is wet. Interact with a panel to begin curing."
@@ -327,8 +325,7 @@
         }
       };
       const BASE_PLASTER_DURATIONS = state.mosaics.map((mosaic) => ({
-        setting: mosaic.plaster.settingDuration,
-        drying: mosaic.plaster.dryingDuration
+        setting: mosaic.plaster.settingDuration
       }));
 
       function createEnvironment() {
@@ -1440,14 +1437,13 @@
           const baseDurations = BASE_PLASTER_DURATIONS[index];
           mosaic.activated = false;
           mosaic.pulse = 0;
-          mosaic.plaster.stage = "wet";
+          mosaic.plaster.stage = mosaic.plasterSurface ? "wet" : "dry";
           mosaic.plaster.timer = 0;
           mosaic.plaster.settingDuration = baseDurations.setting * definition.plasterScale;
-          mosaic.plaster.dryingDuration = baseDurations.drying * definition.plasterScale;
-          mosaic.plaster.progress = 0;
+          mosaic.plaster.progress = mosaic.plasterSurface ? 0 : 1;
           mosaic.plaster.transition = 0;
         }
-        state.plaster.status = `${definition.title}: lime plaster is wet. Interact with a panel to begin curing.`;
+        state.plaster.status = `${definition.title}: activate each seal mosaic before its lime plaster can set.`;
 
         const carillon = state.carillon;
         carillon.activeNotes = [];
@@ -1745,15 +1741,15 @@
           }
 
           const plaster = mosaic.plaster;
-          const value = plaster.stage === "setting" || plaster.stage === "drying"
-            ? `${plaster.stage} ${plaster.timer.toFixed(1)}s`
+          const value = plaster.stage === "setting"
+            ? `setting ${Math.round(plaster.progress * 100)}%`
             : plaster.stage;
           if (item.dataset.stage !== plaster.stage) {
             item.dataset.stage = plaster.stage;
           }
           setHudText(readout.value, value);
           readout.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, plaster.progress))})`;
-          const label = `${mosaic.id} plaster ${plaster.stage}${plaster.timer > 0 ? `, ${plaster.timer.toFixed(1)} seconds remaining` : ""}`;
+          const label = `${mosaic.id} plaster ${plaster.stage}${plaster.stage === "setting" ? `, ${Math.round(plaster.progress * 100)} percent set, ${plaster.timer.toFixed(1)} seconds remaining` : ""}`;
           if (item.getAttribute("aria-label") !== label) {
             item.setAttribute("aria-label", label);
           }
@@ -1948,8 +1944,8 @@
             ? ["#5de3c2", "#f7d276", "#fa8e6d", "#8fd8ed"]
             : ["#547c73", "#b99359", "#985b49", "#879aa0"];
           const plasterGlow = PLASTER_GLOW_COLORS[plasterSurface.stage];
-          const curingGlow = plasterSurface.stage === "drying"
-            ? 0.08 + (0.5 + Math.sin(time * 5 + centerX) * 0.5) * 0.06
+          const curingGlow = plasterSurface.stage === "setting"
+            ? 0.1 + (0.5 + Math.sin(time * 5 + centerX) * 0.5) * 0.07
             : plasterSurface.stage === "wet" ? 0.045 : 0.04;
           const haloAlpha = mosaic.activated
             ? 0.27 + (0.5 + Math.sin(time * 3.2 + centerX * 0.04) * 0.5) * 0.12 + mosaic.pulse * 0.16
@@ -2144,11 +2140,10 @@
           const frameColor = mosaic.activated
             ? "#b9ffe8"
             : plasterSurface.stage === "wet" ? "#8bd5d0"
-              : plasterSurface.stage === "setting" ? "#f0ca70"
-                : plasterSurface.stage === "drying" ? "#e89a5e" : "#83dfb8";
+              : plasterSurface.stage === "setting" ? "#f0ca70" : "#83dfb8";
           context.shadowBlur = mosaic.activated
             ? 10 + mosaic.pulse * 10
-            : plasterSurface.transition * 10 + (plasterSurface.stage === "drying" ? 3 : 0);
+            : plasterSurface.transition * 10 + (plasterSurface.stage === "setting" ? 3 : 0);
           context.shadowColor = frameColor;
           context.strokeStyle = frameColor;
           context.lineWidth = mosaic.activated ? 2 : 1;
@@ -2158,9 +2153,9 @@
           context.shadowBlur = 0;
           context.restore();
 
-          if (plasterSurface.stage === "drying" || plasterSurface.transition > 0) {
-            const sheenStrength = plasterSurface.stage === "drying"
-              ? 0.22
+          if (plasterSurface.stage === "setting" || plasterSurface.transition > 0) {
+            const sheenStrength = plasterSurface.stage === "setting"
+              ? 0.14 + plasterSurface.progress * 0.08
               : plasterSurface.transition * 0.2;
             const sweepX = mosaic.x + ((time * 38 + mosaic.x) % (mosaic.width + 28)) - 14;
             const sheen = context.createLinearGradient(sweepX - 12, 0, sweepX + 12, 0);
@@ -2176,36 +2171,39 @@
             context.restore();
           }
 
-          const barX = mosaic.x + 4;
-          const barY = mosaic.y + mosaic.height - 7;
-          const barWidth = mosaic.width - 8;
-          context.fillStyle = "rgba(18, 19, 20, 0.9)";
-          context.fillRect(barX, barY, barWidth, 4);
-          context.fillStyle = PLASTER_BAR_COLORS[plasterSurface.stage];
-          context.fillRect(barX, barY, barWidth * plasterSurface.progress, 4);
-          const stageLabel = ["setting", "drying"].includes(plasterSurface.stage)
-            ? `${plasterSurface.stage.toUpperCase()} ${Math.ceil(plasterSurface.timer)}S`
-            : plasterSurface.stage.toUpperCase();
-          context.fillStyle = PLASTER_BAR_COLORS[plasterSurface.stage];
-          context.font = "bold 8px 'Segoe UI', Arial, sans-serif";
-          context.textAlign = "center";
-          context.fillText(stageLabel, centerX, mosaic.y + mosaic.height + 11);
-          context.textAlign = "start";
-
-          if (nearbyTarget && nearbyTarget.kind === "mosaic" && nearbyTarget.item === mosaic) {
-            const blocked = plasterSurface.stage === "setting" || plasterSurface.stage === "drying";
-            const prompt = blocked ? "WAIT" : "E";
-            const promptWidth = blocked ? 30 : 20;
+          const isNearby = nearbyTarget && nearbyTarget.kind === "mosaic" && nearbyTarget.item === mosaic;
+          context.save();
+          if (mosaic.plasterSurface) {
+            const barX = mosaic.x + 4;
+            const barY = mosaic.y - 7;
+            const barWidth = mosaic.width - 8;
+            context.fillStyle = "rgba(18, 19, 20, 0.9)";
+            context.fillRect(barX, barY, barWidth, 4);
+            context.fillStyle = PLASTER_BAR_COLORS[plasterSurface.stage];
+            context.fillRect(barX, barY, barWidth * plasterSurface.progress, 4);
+            const stageLabel = hasMissingMosaicPrerequisite(mosaic)
+              ? "LOCKED"
+              : plasterSurface.stage === "setting"
+                ? `SET ${Math.round(plasterSurface.progress * 100)}%`
+                : isNearby ? `E · ${plasterSurface.stage.toUpperCase()}` : plasterSurface.stage.toUpperCase();
+            context.fillStyle = PLASTER_BAR_COLORS[plasterSurface.stage];
+            context.font = "bold 7px 'Segoe UI', Arial, sans-serif";
+            context.textAlign = "center";
+            context.lineWidth = 2;
+            context.strokeStyle = "rgba(25, 20, 15, 0.9)";
+            context.strokeText(stageLabel, centerX, mosaic.y - 10);
+            context.fillText(stageLabel, centerX, mosaic.y - 10);
+          } else if (isNearby) {
             context.fillStyle = "rgba(31, 24, 18, 0.88)";
             context.beginPath();
-            context.roundRect(centerX - promptWidth / 2, mosaic.y - 17, promptWidth, 14, 4);
+            context.roundRect(centerX - 10, mosaic.y - 17, 20, 14, 4);
             context.fill();
-            context.fillStyle = blocked ? "#f0ca70" : "#ffe5aa";
+            context.fillStyle = "#ffe5aa";
             context.font = "bold 8px 'Segoe UI', Arial, sans-serif";
             context.textAlign = "center";
-            context.fillText(prompt, centerX, mosaic.y - 7);
-            context.textAlign = "start";
+            context.fillText("E", centerX, mosaic.y - 7);
           }
+          context.restore();
         }
       }
 
@@ -2825,52 +2823,59 @@
         }
       }
 
+      function getMosaicPrerequisite(mosaic) {
+        return mosaic.prerequisiteId
+          ? state.mosaics.find((candidate) => candidate.id === mosaic.prerequisiteId) || null
+          : null;
+      }
+
+      function hasMissingMosaicPrerequisite(mosaic) {
+        const prerequisite = getMosaicPrerequisite(mosaic);
+        return Boolean(mosaic.prerequisiteId &&
+          (!prerequisite || !prerequisite.activated || prerequisite.plaster.stage !== "dry"));
+      }
+
       function beginPlasterSetting(mosaic) {
         const plaster = mosaic.plaster;
+        if (hasMissingMosaicPrerequisite(mosaic)) {
+          const prerequisite = getMosaicPrerequisite(mosaic);
+          const requirement = prerequisite
+            ? `activate ${prerequisite.id}`
+            : `restore ${mosaic.prerequisiteId}`;
+          setPlasterStatus(`${mosaic.id} is locked until you ${requirement}.`);
+          return;
+        }
+
         plaster.stage = "setting";
         plaster.timer = plaster.settingDuration;
         plaster.progress = 0;
         plaster.transition = 1;
         mosaic.pulse = 1;
         emitPlasterParticles(mosaic);
-        setPlasterStatus(`${mosaic.id} plaster is setting. Mosaic activation is locked until it dries.`);
+        setPlasterStatus(`${mosaic.id} plaster is setting for ${plaster.timer.toFixed(1)} seconds. Activation is locked until it dries.`);
       }
 
       function updatePlasterSurfaces(deltaTime) {
         for (const mosaic of state.mosaics) {
           const plaster = mosaic.plaster;
           plaster.transition = Math.max(0, plaster.transition - deltaTime * 1.4);
-          if (plaster.stage !== "setting" && plaster.stage !== "drying") {
+          if (!mosaic.plasterSurface || plaster.stage !== "setting") {
             continue;
           }
 
           plaster.timer = Math.max(0, plaster.timer - deltaTime);
-          const totalDuration = plaster.settingDuration + plaster.dryingDuration;
-          const elapsedTime = plaster.stage === "setting"
-            ? plaster.settingDuration - plaster.timer
-            : totalDuration - plaster.timer;
-          plaster.progress = elapsedTime / totalDuration;
+          plaster.progress = 1 - plaster.timer / plaster.settingDuration;
           if (plaster.timer > 0) {
             continue;
           }
 
-          if (plaster.stage === "setting") {
-            plaster.stage = "drying";
-            plaster.timer = plaster.dryingDuration;
-            plaster.progress = plaster.settingDuration / totalDuration;
-            plaster.transition = 1;
-            mosaic.pulse = 1;
-            emitPlasterParticles(mosaic, 8);
-            setPlasterStatus(`${mosaic.id} has set and is drying. Mosaic activation remains locked.`);
-          } else {
-            plaster.stage = "dry";
-            plaster.timer = 0;
-            plaster.progress = 1;
-            plaster.transition = 1;
-            mosaic.pulse = 1;
-            emitPlasterParticles(mosaic, 14);
-            setPlasterStatus(`${mosaic.id} plaster is dry. Its mosaic can now be activated.`);
-          }
+          plaster.stage = "dry";
+          plaster.timer = 0;
+          plaster.progress = 1;
+          plaster.transition = 1;
+          mosaic.pulse = 1;
+          emitPlasterParticles(mosaic, 14);
+          setPlasterStatus(`${mosaic.id} plaster is dry. Its mosaic can now be activated.`);
         }
       }
 
@@ -3133,7 +3138,15 @@
 
         if (target.kind === "mosaic") {
           const plaster = target.item.plaster;
-          if (plaster.stage === "wet") {
+          if (target.item.plasterSurface && plaster.stage === "wet") {
+            if (hasMissingMosaicPrerequisite(target.item)) {
+              const prerequisite = getMosaicPrerequisite(target.item);
+              const requirement = prerequisite
+                ? `activate ${prerequisite.id}`
+                : `restore ${target.item.prerequisiteId}`;
+              setPlasterStatus(`${target.item.id} is locked until you ${requirement}.`);
+              return;
+            }
             beginPlasterSetting(target.item);
             return;
           }
