@@ -229,7 +229,7 @@
         id="game-canvas"
         width="960"
         height="600"
-        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics. Activate all three mosaics to unlock the gate."
+        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics. Play the target chord to unlock the acoustic gate."
         role="img"
       >
         Your browser does not support HTML canvas.
@@ -239,7 +239,7 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
-      <span class="game-hint">TILES: 2s &middot; E BELLS / MOSAICS &middot; 3 MOSAICS OPEN GATE</span>
+      <span class="game-hint">TILES: 2s &middot; E BELLS / MOSAICS &middot; CHORD OPENS GATE</span>
       <div class="audio-controls" aria-label="Audio controls">
         <button id="audio-mute" type="button" aria-pressed="false">Mute</button>
         <label for="audio-volume">VOL</label>
@@ -332,7 +332,10 @@
         },
         gate: {
           unlocked: false,
+          opening: false,
+          openProgress: 0,
           pulse: 0,
+          waves: [],
           collider: { id: "resonance-gate", type: "gate", x: 740, y: 378, width: 41, height: 127 }
         },
         environment: {
@@ -1132,18 +1135,19 @@
       }
 
       function drawGate(time) {
-        const { collider, unlocked, pulse } = state.gate;
+        const { collider, unlocked, opening: isOpening, openProgress, pulse, waves } = state.gate;
         const { x, y, width, height } = collider;
         const centerX = x + width / 2;
+        const resonating = unlocked || isOpening;
         const glow = context.createRadialGradient(centerX, y + height * 0.58, 4, centerX, y + height * 0.58, 74);
-        glow.addColorStop(0, `rgba(255, 218, 133, ${unlocked ? 0.24 + pulse * 0.3 : 0.025 + Math.sin(time * 2) * 0.01})`);
+        glow.addColorStop(0, `rgba(130, 244, 224, ${resonating ? 0.18 + openProgress * 0.3 + pulse * 0.2 : 0.025 + Math.sin(time * 2) * 0.01})`);
         glow.addColorStop(1, "rgba(255, 218, 133, 0)");
         context.fillStyle = glow;
         context.fillRect(x - 64, y - 10, width + 128, height + 20);
 
         context.fillStyle = "#201a17";
         context.fillRect(x, y + 18, width, height - 18);
-        context.strokeStyle = unlocked ? "#e5c783" : "#80694a";
+        context.strokeStyle = resonating ? "#a5f5e5" : "#80694a";
         context.lineWidth = 8;
         context.lineJoin = "round";
         context.beginPath();
@@ -1153,18 +1157,33 @@
         context.lineTo(x + width + 4, GROUND_Y);
         context.stroke();
 
-        if (unlocked) {
+        if (resonating) {
           const opening = context.createLinearGradient(0, y + 24, 0, GROUND_Y);
-          opening.addColorStop(0, "rgba(255, 229, 163, 0.6)");
-          opening.addColorStop(1, "rgba(255, 188, 94, 0.05)");
+          opening.addColorStop(0, `rgba(180, 255, 242, ${0.12 + openProgress * 0.5})`);
+          opening.addColorStop(1, "rgba(93, 220, 199, 0.04)");
           context.fillStyle = opening;
           context.fillRect(x + 5, y + 22, width - 10, height - 22);
-          context.strokeStyle = "#c9a96f";
-          context.lineWidth = 3;
+
+          context.save();
           context.beginPath();
-          context.moveTo(x + 5, y + 24);
-          context.lineTo(x + width - 5, y + 24);
-          context.stroke();
+          context.rect(x + 3, y + 18, width - 6, height - 18);
+          context.clip();
+          const lift = openProgress * (height + 20);
+          context.strokeStyle = "#b8fff0";
+          context.lineWidth = 3;
+          for (let barX = x + 7; barX < x + width - 3; barX += 9) {
+            context.beginPath();
+            context.moveTo(barX, y + 24 - lift);
+            context.lineTo(barX, GROUND_Y - 2 - lift);
+            context.stroke();
+          }
+          for (const barY of [y + 48 - lift, y + 88 - lift]) {
+            context.beginPath();
+            context.moveTo(x + 4, barY);
+            context.lineTo(x + width - 4, barY);
+            context.stroke();
+          }
+          context.restore();
         } else {
           context.strokeStyle = "#b99a66";
           context.lineWidth = 3;
@@ -1182,11 +1201,37 @@
           }
         }
 
-        context.fillStyle = unlocked ? "#f5d992" : "#d0b782";
+        context.fillStyle = resonating ? "#b8fff0" : "#d0b782";
         context.font = "9px 'Segoe UI', Arial, sans-serif";
         context.textAlign = "center";
-        context.fillText(unlocked ? "OPEN" : "SEALED", centerX, y - 11);
+        context.fillText(unlocked ? "OPEN" : isOpening ? "RESONATING" : "SEALED", centerX, y - 11);
         context.textAlign = "start";
+
+        for (const wave of waves) {
+          const age = wave.age - wave.delay;
+          if (age < 0 || age >= 1.35) {
+            continue;
+          }
+          const progress = age / 1.35;
+          context.save();
+          context.globalAlpha = (1 - progress) * 0.8;
+          context.strokeStyle = "#91ffe8";
+          context.lineWidth = 3;
+          context.shadowColor = "#72f6df";
+          context.shadowBlur = 16;
+          context.beginPath();
+          context.ellipse(
+            centerX,
+            y + height * 0.58,
+            18 + progress * 112,
+            12 + progress * 58,
+            0,
+            0,
+            Math.PI * 2
+          );
+          context.stroke();
+          context.restore();
+        }
       }
 
       function findNearestInteractionTarget() {
@@ -1818,6 +1863,39 @@
         }
       }
 
+      function beginGateOpening() {
+        const gate = state.gate;
+        if (gate.unlocked || gate.opening) {
+          return;
+        }
+
+        gate.opening = true;
+        gate.pulse = 1;
+        gate.waves = [0, 0.18, 0.36].map((delay) => ({ age: 0, delay }));
+        playGateUnlockSound();
+      }
+
+      function updateGate(deltaTime) {
+        const gate = state.gate;
+        gate.pulse = Math.max(0, gate.pulse - deltaTime * 1.8);
+        for (const wave of gate.waves) {
+          wave.age += deltaTime;
+        }
+        gate.waves = gate.waves.filter((wave) => wave.age < wave.delay + 1.35);
+
+        if (!gate.opening) {
+          return;
+        }
+
+        gate.openProgress = Math.min(1, gate.openProgress + deltaTime / 1.35);
+        if (gate.openProgress >= 1) {
+          gate.opening = false;
+          gate.unlocked = true;
+          gate.pulse = 1;
+          updateChordStatus();
+        }
+      }
+
       function evaluateChordPuzzle() {
         const carillon = state.carillon;
         const puzzle = carillon.puzzles[carillon.puzzleIndex];
@@ -1837,6 +1915,7 @@
           carillon.feedback = "correct";
           carillon.feedbackTimer = 1.6;
           playPuzzleChord(puzzle.notes);
+          beginGateOpening();
         } else if (selectedNotes.some((note) => !puzzle.notes.includes(note))) {
           carillon.feedback = "incorrect";
           carillon.feedbackTimer = 0;
@@ -1860,10 +1939,13 @@
           correct: "Correct chord. Preparing the next harmony.",
           complete: "All chord puzzles solved."
         }[carillon.feedback];
+        const gateText = state.gate.unlocked
+          ? "Gate unlocked."
+          : state.gate.opening ? "Gate resonating and opening." : "Gate sealed.";
 
         chordStatus.textContent = puzzle
-          ? `Chord ${carillon.puzzleIndex + 1} of ${carillon.puzzles.length}: ${puzzle.name}. Target: ${puzzle.notes.join(", ")}. Selected: ${selected}. ${feedbackText}`
-          : `All chord puzzles solved. Selected: ${selected}.`;
+          ? `Chord ${carillon.puzzleIndex + 1} of ${carillon.puzzles.length}: ${puzzle.name}. Target: ${puzzle.notes.join(", ")}. Selected: ${selected}. ${feedbackText} ${gateText}`
+          : `All chord puzzles solved. Selected: ${selected}. ${gateText}`;
       }
 
       function updateChordPuzzle(deltaTime) {
@@ -1904,11 +1986,6 @@
           target.item.activated = !target.item.activated;
           target.item.pulse = 1;
           playMosaicSound(target.item.activated);
-          if (!state.gate.unlocked && state.mosaics.every((mosaic) => mosaic.activated)) {
-            state.gate.unlocked = true;
-            state.gate.pulse = 1;
-            playGateUnlockSound();
-          }
           return;
         }
 
@@ -1978,8 +2055,8 @@
         for (const bell of state.carillon.bells) {
           bell.pulse = Math.max(0, bell.pulse - deltaTime * 1.8);
         }
-        state.gate.pulse = Math.max(0, state.gate.pulse - deltaTime * 1.8);
         interactWithNearbyTarget();
+        updateGate(deltaTime);
         updateChordPuzzle(deltaTime);
         state.carillon.activeNotes = state.carillon.bells
           .filter((bell) => bell.activated)
