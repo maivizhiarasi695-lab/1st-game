@@ -259,6 +259,7 @@
       const WIDTH = 960;
       const HEIGHT = 600;
       const GROUND_Y = 505;
+      const FIXED_TIMESTEP = 1 / 60;
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
       const playerStatus = document.getElementById("player-state");
@@ -273,6 +274,7 @@
 
       const state = {
         lastFrame: 0,
+        accumulator: 0,
         elapsed: 0,
         debugCollisions: false,
         audio: {
@@ -317,6 +319,8 @@
             { name: "A Minor", notes: ["A4", "C4", "E4"] }
           ],
           puzzleIndex: 0,
+          puzzleDuration: 30,
+          puzzleTimer: 30,
           feedback: "ready",
           feedbackTimer: 0,
           bells: [
@@ -1087,6 +1091,7 @@
           partial: { text: `IN PROGRESS · ${carillon.activeNotes.length}/${puzzle ? puzzle.notes.length : 0} NOTES`, color: "#e5d28f" },
           incorrect: { text: "INCORRECT · CHANGE YOUR SELECTION", color: "#ff917d" },
           correct: { text: "CORRECT · HARMONIC CHORD", color: "#8df0ce" },
+          timeout: { text: "TIME EXPIRED · TRY AGAIN", color: "#ff917d" },
           complete: { text: "ALL CHORDS SOLVED", color: "#8df0ce" }
         }[carillon.feedback];
 
@@ -1108,6 +1113,29 @@
         context.fillStyle = feedback.color;
         context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
         context.fillText(feedback.text, 30, 111);
+      }
+
+      function formatTime(seconds) {
+        const totalSeconds = Math.floor(Math.max(0, seconds));
+        const minutes = Math.floor(totalSeconds / 60);
+        const remainder = String(totalSeconds % 60).padStart(2, "0");
+        return `${String(minutes).padStart(2, "0")}:${remainder}`;
+      }
+
+      function drawTimerHUD() {
+        const carillon = state.carillon;
+        const hasPuzzle = carillon.puzzleIndex < carillon.puzzles.length;
+        context.fillStyle = "rgba(31, 24, 18, 0.82)";
+        context.fillRect(WIDTH - 192, 48, 174, 42);
+        context.font = "bold 10px 'Segoe UI', Arial, sans-serif";
+        context.fillStyle = "#ead9b5";
+        context.fillText(`GAME  ${formatTime(state.elapsed)}`, WIDTH - 182, 64);
+        context.fillStyle = hasPuzzle && carillon.puzzleTimer <= 10 ? "#ff917d" : "#e5d28f";
+        context.fillText(
+          hasPuzzle ? `CHORD  ${formatTime(carillon.puzzleTimer)}` : "CHORD  COMPLETE",
+          WIDTH - 182,
+          81
+        );
       }
 
       function drawReliquary(time) {
@@ -1589,6 +1617,12 @@
               context.textAlign = "center";
               context.fillText(String(Math.ceil(tile.timer)), x + tile.width / 2, tile.y - 4);
               context.textAlign = "start";
+            } else if (tile.state === "collapsed") {
+              context.fillStyle = "#ffb18e";
+              context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
+              context.textAlign = "center";
+              context.fillText(`${Math.ceil(tile.cooldown)}s`, x + tile.width / 2, tile.y - 4);
+              context.textAlign = "start";
             }
           }
 
@@ -1819,12 +1853,12 @@
         context.fillText("HITBOX DEBUG  ·  C TOGGLE", 28, 139);
 
         context.fillStyle = "rgba(20, 15, 11, 0.82)";
-        context.fillRect(WIDTH - 192, 52, 174, 42);
+        context.fillRect(WIDTH - 192, 132, 174, 42);
         const legend = [
-          { label: "PLAYER", color: "#ffb347", x: WIDTH - 182, y: 67 },
-          { label: "PLATFORM", color: "#7ff0a7", x: WIDTH - 99, y: 67 },
-          { label: "WALL", color: "#ff6d6d", x: WIDTH - 182, y: 84 },
-          { label: "TRIGGER", color: "#68dff5", x: WIDTH - 99, y: 84 }
+          { label: "PLAYER", color: "#ffb347", x: WIDTH - 182, y: 147 },
+          { label: "PLATFORM", color: "#7ff0a7", x: WIDTH - 99, y: 147 },
+          { label: "WALL", color: "#ff6d6d", x: WIDTH - 182, y: 164 },
+          { label: "TRIGGER", color: "#68dff5", x: WIDTH - 99, y: 164 }
         ];
         context.font = "9px 'Segoe UI', Arial, sans-serif";
         for (const item of legend) {
@@ -2012,6 +2046,7 @@
           partial: `${carillon.activeNotes.length} target notes selected.`,
           incorrect: "Incorrect chord. Toggle off notes that are not in the target.",
           correct: "Correct chord. Preparing the next harmony.",
+          timeout: "Time expired. Selected bells cleared; retrying this chord.",
           complete: "All chord puzzles solved."
         }[carillon.feedback];
         const gateText = state.gate.unlocked
@@ -2025,24 +2060,52 @@
 
       function updateChordPuzzle(deltaTime) {
         const carillon = state.carillon;
-        if (carillon.feedback !== "correct") {
+        if (carillon.feedback === "correct") {
+          carillon.feedbackTimer -= deltaTime;
+          if (carillon.feedbackTimer > 0) {
+            return;
+          }
+
+          carillon.puzzleIndex += 1;
+          for (const bell of carillon.bells) {
+            bell.activated = false;
+          }
+          carillon.activeNotes = [];
+          carillon.feedback = carillon.puzzleIndex < carillon.puzzles.length
+            ? "ready"
+            : "complete";
+          carillon.puzzleTimer = carillon.feedback === "ready" ? carillon.puzzleDuration : 0;
+          carillon.feedbackTimer = 0;
+          updateChordStatus();
           return;
         }
 
-        carillon.feedbackTimer -= deltaTime;
-        if (carillon.feedbackTimer > 0) {
+        if (carillon.feedback === "timeout") {
+          carillon.feedbackTimer -= deltaTime;
+          if (carillon.feedbackTimer <= 0) {
+            carillon.feedback = "ready";
+            carillon.feedbackTimer = 0;
+            carillon.puzzleTimer = carillon.puzzleDuration;
+            updateChordStatus();
+          }
           return;
         }
 
-        carillon.puzzleIndex += 1;
+        if (carillon.feedback === "complete") {
+          return;
+        }
+
+        carillon.puzzleTimer = Math.max(0, carillon.puzzleTimer - deltaTime);
+        if (carillon.puzzleTimer > 0) {
+          return;
+        }
+
         for (const bell of carillon.bells) {
           bell.activated = false;
         }
         carillon.activeNotes = [];
-        carillon.feedback = carillon.puzzleIndex < carillon.puzzles.length
-          ? "ready"
-          : "complete";
-        carillon.feedbackTimer = 0;
+        carillon.feedback = "timeout";
+        carillon.feedbackTimer = 1.6;
         updateChordStatus();
       }
 
@@ -2075,7 +2138,7 @@
           return;
         }
 
-        if (state.carillon.feedback === "correct") {
+        if (state.carillon.feedback === "correct" || state.carillon.feedback === "timeout") {
           return;
         }
 
@@ -2175,17 +2238,22 @@
         drawGate(state.elapsed);
         drawReliquary(state.elapsed);
         drawPlayer();
+        drawTimerHUD();
         drawCollisionDebug();
       }
 
       function frame(timestamp) {
-        const deltaTime = state.lastFrame === 0
+        const frameDelta = state.lastFrame === 0
           ? 0
-          : Math.min((timestamp - state.lastFrame) / 1000, 0.033);
+          : (timestamp - state.lastFrame) / 1000;
         state.lastFrame = timestamp;
-        state.elapsed += deltaTime;
+        state.elapsed += frameDelta;
+        state.accumulator += frameDelta;
 
-        update(deltaTime);
+        while (state.accumulator >= FIXED_TIMESTEP) {
+          update(FIXED_TIMESTEP);
+          state.accumulator -= FIXED_TIMESTEP;
+        }
         render();
         window.requestAnimationFrame(frame);
       }
