@@ -103,6 +103,24 @@
       font-weight: 600;
     }
 
+    .debug-toggle {
+      padding: 6px 10px;
+      border: 1px solid rgba(210, 169, 104, 0.4);
+      border-radius: 999px;
+      background: rgba(36, 27, 19, 0.7);
+      color: #d7c49f;
+      font: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+    }
+
+    .debug-toggle:hover,
+    .debug-toggle:focus-visible {
+      border-color: #e2bd73;
+      color: #fff0cf;
+      outline: none;
+    }
+
     .live-indicator {
       color: #e2bd73;
       white-space: nowrap;
@@ -165,6 +183,7 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
+      <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
   </main>
@@ -179,10 +198,12 @@
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
       const playerStatus = document.getElementById("player-state");
+      const debugToggle = document.getElementById("debug-toggle");
 
       const state = {
         lastFrame: 0,
         elapsed: 0,
+        debugCollisions: false,
         input: {
           left: false,
           right: false,
@@ -203,7 +224,13 @@
         },
         environment: {
           groundY: GROUND_Y,
-          particles: []
+          particles: [],
+          solids: [],
+          interactives: [
+            { id: "west-bell", type: "interactive", x: 382, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
+            { id: "east-bell", type: "interactive", x: 554, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
+            { id: "reliquary", type: "interactive", x: 604, y: 461, width: 32, height: 44, activated: false, overlapping: false, pulse: 0 }
+          ]
         }
       };
 
@@ -220,6 +247,29 @@
           phase: random() * Math.PI * 2,
           speed: 0.5 + random() * 1.2
         }));
+
+        const solids = [
+          { id: "west-boundary", type: "wall", x: 0, y: 0, width: 16, height: GROUND_Y },
+          { id: "east-boundary", type: "wall", x: WIDTH - 16, y: 0, width: 16, height: GROUND_Y },
+          { id: "cathedral-floor", type: "platform", x: 0, y: GROUND_Y, width: WIDTH, height: HEIGHT - GROUND_Y },
+          { id: "west-pillar", type: "wall", x: 225, y: 358, width: 40, height: GROUND_Y - 358 },
+          { id: "east-pillar", type: "wall", x: 695, y: 358, width: 40, height: GROUND_Y - 358 },
+          { id: "north-column", type: "wall", x: 40, y: 374, width: 46, height: GROUND_Y - 374 },
+          { id: "south-column", type: "wall", x: 874, y: 374, width: 46, height: GROUND_Y - 374 }
+        ];
+        for (const [side, left, right] of [["west", 14, 177], ["east", 783, 946]]) {
+          for (const plankY of [277, 360, 444]) {
+            solids.push({
+              id: `${side}-scaffold-${plankY}`,
+              type: "platform",
+              x: left - 2,
+              y: plankY - 5,
+              width: right - left + 4,
+              height: 10
+            });
+          }
+        }
+        state.environment.solids = solids;
       }
 
       function resizeCanvas() {
@@ -586,12 +636,22 @@
 
       function drawBells(time) {
         const bells = [
-          { x: 394, y: 284, scale: 0.78 },
-          { x: 566, y: 284, scale: 0.78 }
+          { id: "west-bell", x: 394, y: 284, scale: 0.78 },
+          { id: "east-bell", x: 566, y: 284, scale: 0.78 }
         ];
         for (const bell of bells) {
+          const interactive = state.environment.interactives.find((object) => object.id === bell.id);
+          if (interactive.pulse > 0) {
+            const glow = context.createRadialGradient(bell.x, bell.y - 5, 2, bell.x, bell.y - 5, 40);
+            glow.addColorStop(0, `rgba(255, 224, 153, ${interactive.pulse * 0.52})`);
+            glow.addColorStop(1, "rgba(255, 224, 153, 0)");
+            context.fillStyle = glow;
+            context.fillRect(bell.x - 42, bell.y - 48, 84, 84);
+          }
+
           context.save();
           context.translate(bell.x, bell.y);
+          context.rotate(Math.sin(time * 20) * interactive.pulse * 0.09);
           context.scale(bell.scale, bell.scale);
 
           context.strokeStyle = "#4c3824";
@@ -634,6 +694,34 @@
           context.fill();
           context.restore();
         }
+      }
+
+      function drawReliquary(time) {
+        const relic = state.environment.interactives.find((object) => object.id === "reliquary");
+        const glow = context.createRadialGradient(620, 472, 2, 620, 472, 42);
+        glow.addColorStop(0, `rgba(255, 218, 133, ${relic.activated ? 0.5 : 0.2 + Math.sin(time * 2) * 0.05})`);
+        glow.addColorStop(1, "rgba(255, 218, 133, 0)");
+        context.fillStyle = glow;
+        context.fillRect(578, 430, 84, 84);
+
+        context.fillStyle = "#55402b";
+        context.fillRect(602, 494, 36, 10);
+        context.fillStyle = "#bd9b64";
+        context.fillRect(606, 489, 28, 6);
+        context.fillStyle = "#806345";
+        context.fillRect(611, 476, 18, 14);
+        context.fillStyle = "#d4b578";
+        context.fillRect(608, 472, 24, 5);
+        context.fillStyle = relic.activated ? "#fff0ae" : "#dfc783";
+        context.beginPath();
+        context.arc(620, 467, 6, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = relic.activated ? "#fff0ae" : "#947b4e";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(620, 476);
+        context.lineTo(620, 489);
+        context.stroke();
       }
 
       function drawDome(time) {
@@ -852,11 +940,122 @@
         }
       }
 
+      function getPlayerAABB(player) {
+        return {
+          x: player.x - player.width / 2,
+          y: player.y - player.height,
+          width: player.width,
+          height: player.height
+        };
+      }
+
+      function intersectsAABB(first, second) {
+        return first.x < second.x + second.width &&
+          first.x + first.width > second.x &&
+          first.y < second.y + second.height &&
+          first.y + first.height > second.y;
+      }
+
+      function movePlayerAxis(player, distance, axis) {
+        const steps = Math.max(1, Math.ceil(Math.abs(distance) / 4));
+        const step = distance / steps;
+        let landed = false;
+
+        for (let index = 0; index < steps; index += 1) {
+          player[axis] += step;
+          for (const solid of state.environment.solids) {
+            if (!intersectsAABB(getPlayerAABB(player), solid)) {
+              continue;
+            }
+
+            if (axis === "x") {
+              player.x = step > 0
+                ? solid.x - player.width / 2
+                : solid.x + solid.width + player.width / 2;
+            } else if (step > 0) {
+              player.y = solid.y;
+              player.velocityY = 0;
+              landed = true;
+            } else if (step < 0) {
+              player.y = solid.y + solid.height + player.height;
+              player.velocityY = 0;
+            }
+          }
+        }
+
+        if (axis === "y") {
+          player.grounded = landed;
+        }
+      }
+
+      function detectInteractiveCollisions() {
+        const playerBounds = getPlayerAABB(state.player);
+        for (const object of state.environment.interactives) {
+          const overlapping = intersectsAABB(playerBounds, object);
+          if (overlapping && !object.overlapping) {
+            object.activated = true;
+            object.pulse = 1;
+          }
+          object.overlapping = overlapping;
+        }
+      }
+
+      function setCollisionDebug(enabled) {
+        state.debugCollisions = enabled;
+        debugToggle.setAttribute("aria-pressed", String(enabled));
+        debugToggle.textContent = `Hitboxes: ${enabled ? "On" : "Off"} (C)`;
+      }
+
+      function drawCollisionDebug() {
+        if (!state.debugCollisions) {
+          return;
+        }
+
+        context.save();
+        context.lineWidth = 2;
+        context.setLineDash([]);
+        for (const solid of state.environment.solids) {
+          context.strokeStyle = solid.type === "wall" ? "#ff6d6d" : "#7ff0a7";
+          context.strokeRect(solid.x, solid.y, solid.width, solid.height);
+        }
+        context.setLineDash([6, 4]);
+        for (const object of state.environment.interactives) {
+          context.strokeStyle = "#68dff5";
+          context.strokeRect(object.x, object.y, object.width, object.height);
+        }
+
+        context.setLineDash([]);
+        const playerBounds = getPlayerAABB(state.player);
+        context.strokeStyle = "#ffb347";
+        context.strokeRect(playerBounds.x, playerBounds.y, playerBounds.width, playerBounds.height);
+        context.fillStyle = "rgba(20, 15, 11, 0.8)";
+        context.fillRect(18, 54, 222, 22);
+        context.fillStyle = "#ffe2a8";
+        context.font = "11px 'Segoe UI', Arial, sans-serif";
+        context.fillText("HITBOX DEBUG  ·  C TOGGLE", 28, 69);
+
+        context.fillStyle = "rgba(20, 15, 11, 0.82)";
+        context.fillRect(WIDTH - 192, 52, 174, 42);
+        const legend = [
+          { label: "PLAYER", color: "#ffb347", x: WIDTH - 182, y: 67 },
+          { label: "PLATFORM", color: "#7ff0a7", x: WIDTH - 99, y: 67 },
+          { label: "WALL", color: "#ff6d6d", x: WIDTH - 182, y: 84 },
+          { label: "TRIGGER", color: "#68dff5", x: WIDTH - 99, y: 84 }
+        ];
+        context.font = "9px 'Segoe UI', Arial, sans-serif";
+        for (const item of legend) {
+          context.strokeStyle = item.color;
+          context.strokeRect(item.x, item.y - 7, 8, 8);
+          context.fillStyle = "#f3e5c7";
+          context.fillText(item.label, item.x + 12, item.y);
+        }
+        context.restore();
+      }
+
       function update(deltaTime) {
         const player = state.player;
         const direction = Number(state.input.right) - Number(state.input.left);
-        player.x += direction * player.speed * deltaTime;
-        player.x = Math.max(player.width / 2 + 12, Math.min(WIDTH - player.width / 2 - 12, player.x));
+        movePlayerAxis(player, direction * player.speed * deltaTime, "x");
 
         if (direction !== 0) {
           player.facing = direction;
@@ -868,15 +1067,13 @@
         }
         state.input.jumpQueued = false;
 
-        if (!player.grounded) {
-          player.velocityY += 1250 * deltaTime;
-          player.y += player.velocityY * deltaTime;
-          if (player.y >= state.environment.groundY) {
-            player.y = state.environment.groundY;
-            player.velocityY = 0;
-            player.grounded = true;
-          }
+        player.grounded = false;
+        player.velocityY += 1250 * deltaTime;
+        movePlayerAxis(player, player.velocityY * deltaTime, "y");
+        for (const object of state.environment.interactives) {
+          object.pulse = Math.max(0, object.pulse - deltaTime * 1.8);
         }
+        detectInteractiveCollisions();
 
         const nextAnimationState = !player.grounded
           ? player.velocityY < 0 ? "jumping" : "falling"
@@ -896,7 +1093,9 @@
         drawBells(state.elapsed);
         drawScaffolding();
         drawGround(state.elapsed);
+        drawReliquary(state.elapsed);
         drawPlayer();
+        drawCollisionDebug();
       }
 
       function frame(timestamp) {
@@ -913,11 +1112,13 @@
 
       function handleKey(event, isPressed) {
         const key = event.key.toLowerCase();
-        if (["arrowleft", "arrowright", "arrowup", " "].includes(key)) {
+        if (["arrowleft", "arrowright", "arrowup", " ", "c"].includes(key)) {
           event.preventDefault();
         }
 
-        if (key === "arrowleft" || key === "a") {
+        if (key === "c" && isPressed && !event.repeat) {
+          setCollisionDebug(!state.debugCollisions);
+        } else if (key === "arrowleft" || key === "a") {
           state.input.left = isPressed;
         } else if (key === "arrowright" || key === "d") {
           state.input.right = isPressed;
@@ -928,6 +1129,9 @@
 
       function initializeGame() {
         createEnvironment();
+        debugToggle.addEventListener("click", () => {
+          setCollisionDebug(!state.debugCollisions);
+        });
         resizeCanvas();
         window.addEventListener("resize", resizeCanvas);
         window.addEventListener("keydown", (event) => handleKey(event, true));
