@@ -903,7 +903,7 @@
             <strong class="hud-puzzle-title" id="hud-puzzle-title">C Major</strong>
             <span class="hud-target" id="hud-target">C4 + E4 + G4</span>
             <span class="hud-pips" aria-hidden="true">
-              <span class="hud-pip"></span><span class="hud-pip"></span><span class="hud-pip"></span>
+              <span class="hud-pip"></span><span class="hud-pip"></span><span class="hud-pip"></span><span class="hud-pip"></span>
             </span>
           </div>
           <div class="hud-block">
@@ -1062,27 +1062,39 @@
         [[506, 443, 140], [378, 363, 120], [566, 275, 126], [362, 203, 132], [542, 119, 120]],
         [[524, 439, 126], [366, 355, 126], [574, 283, 116], [382, 195, 118], [526, 115, 134]]
       ];
+      const BELL_CONNECTIONS = [
+        { from: "bell-c4", to: "bell-d4" },
+        { from: "bell-d4", to: "bell-e4" },
+        { from: "bell-e4", to: "bell-g4" },
+        { from: "bell-g4", to: "bell-a4" },
+        { from: "bell-c4", to: "bell-e4" },
+        { from: "bell-d4", to: "bell-g4" },
+        { from: "bell-e4", to: "bell-a4" },
+        { from: "bell-c4", to: "bell-g4" },
+        { from: "bell-d4", to: "bell-a4" },
+        { from: "bell-c4", to: "bell-a4" }
+      ];
       const STAGE_DEFINITIONS = [
-        { id: 1, title: "First Resonance", description: "A single clear harmony with broad scaffold landings.", puzzles: ["cMajor"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9 },
-        { id: 2, title: "Blueflower Echo", description: "A minor chord over three unstable floor stones.", puzzles: ["aMinor"], layout: 1, tiles: [272, 400, 800], tileWarning: 2.7, tileRecovery: 3.4, chordSeconds: 42, plasterScale: 0.95 },
-        { id: 3, title: "Suspended Timber", description: "A suspended harmony and the full four-tile crossing.", puzzles: ["dSuspended"], layout: 2, tiles: [128, 336, 736, 800], tileWarning: 2.5, tileRecovery: 3.3, chordSeconds: 40, plasterScale: 1.05 },
-        { id: 4, title: "Open Fifth", description: "Two harmonies across offset scaffold tiers.", puzzles: ["openFifth", "cMajor"], layout: 3, tiles: [304, 400, 736, 800], tileWarning: 2.4, tileRecovery: 3.2, chordSeconds: 38, plasterScale: 1.1 },
-        { id: 5, title: "Pairing Bells", description: "A pair of notes leads into a minor triad.", puzzles: ["dFifth", "aMinor"], layout: 4, tiles: [128, 272, 400, 800], tileWarning: 2.3, tileRecovery: 3.1, chordSeconds: 37, plasterScale: 1.15 },
-        { id: 6, title: "Twin Tones", description: "Two concise bell patterns with a narrow landing route.", puzzles: ["eGPair", "dSuspended"], layout: 0, tiles: [272, 336, 736], tileWarning: 2.2, tileRecovery: 3, chordSeconds: 36, plasterScale: 1.2 },
-        { id: 7, title: "Three-Step Rise", description: "A three-note motif followed by the major harmony.", puzzles: ["cDE", "cMajor"], layout: 1, tiles: [128, 304, 400, 800], tileWarning: 2.1, tileRecovery: 2.9, chordSeconds: 35, plasterScale: 1.25 },
-        { id: 8, title: "Carillon Cross", description: "Cross the west and east scaffold routes to sound both chords.", puzzles: ["gAPair", "aMinor"], layout: 2, tiles: [272, 400, 736, 800], tileWarning: 2, tileRecovery: 2.8, chordSeconds: 34, plasterScale: 1.3 },
-        { id: 9, title: "Pilgrim's Turn", description: "A changing triad and staggered floor hazards.", puzzles: ["cDA", "dSuspended"], layout: 3, tiles: [128, 336, 400, 736], tileWarning: 1.9, tileRecovery: 2.7, chordSeconds: 33, plasterScale: 1.35 },
-        { id: 10, title: "Golden Gate", description: "Three harmonies and a quick return across the dome.", puzzles: ["cGA", "cMajor", "openFifth"], layout: 4, tiles: [272, 336, 400, 800], tileWarning: 1.8, tileRecovery: 2.6, chordSeconds: 32, plasterScale: 1.4 },
-        { id: 11, title: "Four-Bell Flight", description: "A tetrad introduces wider note combinations.", puzzles: ["dEGA", "dFifth"], layout: 0, tiles: [128, 272, 400, 736], tileWarning: 1.7, tileRecovery: 2.5, chordSeconds: 31, plasterScale: 1.45 },
-        { id: 12, title: "Lime Trial", description: "Three chords with longer plaster-setting windows.", puzzles: ["cDEA", "aMinor", "cDE"], layout: 1, tiles: [304, 400, 736], tileWarning: 1.7, tileRecovery: 2.4, chordSeconds: 30, plasterScale: 1.5 },
-        { id: 13, title: "Dome Resonance", description: "A four-note sonority paired with a bright bell dyad.", puzzles: ["cEGA", "gAPair"], layout: 2, tiles: [128, 336, 736, 800], tileWarning: 1.6, tileRecovery: 2.3, chordSeconds: 29, plasterScale: 1.35 },
-        { id: 14, title: "Double Suspension", description: "Two broad chords and a shifting scaffold rhythm.", puzzles: ["cDGA", "dSuspended", "cDA"], layout: 3, tiles: [272, 400, 736, 800], tileWarning: 1.5, tileRecovery: 2.2, chordSeconds: 28, plasterScale: 1.55 },
-        { id: 15, title: "Full Bell Chorus", description: "Strike every carillon bell before resolving the major chord.", puzzles: ["fullCarillon", "cMajor"], layout: 4, tiles: [128, 304, 400, 736, 800], tileWarning: 1.5, tileRecovery: 2.1, chordSeconds: 27, plasterScale: 1.6 },
-        { id: 16, title: "Crossbeam Pair", description: "Three contrasting dyads beneath alternating scaffold spans.", puzzles: ["dEPair", "cDPair", "gAPair"], layout: 0, tiles: [128, 272, 336, 800], tileWarning: 1.4, tileRecovery: 2, chordSeconds: 26, plasterScale: 1.45 },
-        { id: 17, title: "Rising Tetrads", description: "A tetrad sequence with brief unstable-floor warnings.", puzzles: ["cDEA", "dEGA", "openFifth"], layout: 1, tiles: [128, 304, 400, 736], tileWarning: 1.3, tileRecovery: 1.9, chordSeconds: 25, plasterScale: 1.65 },
-        { id: 18, title: "Difficult Drying", description: "Four-note chords and the shortest plaster countdowns yet.", puzzles: ["cDEG", "aMinor", "dFifth"], layout: 2, tiles: [272, 336, 400, 736, 800], tileWarning: 1.2, tileRecovery: 1.8, chordSeconds: 24, plasterScale: 1.7 },
-        { id: 19, title: "Last Harmonies", description: "Three final chord changes across five unstable stones.", puzzles: ["cDGA", "dSuspended", "cGA"], layout: 3, tiles: [128, 272, 400, 736, 800], tileWarning: 1.1, tileRecovery: 1.7, chordSeconds: 23, plasterScale: 1.75 },
-        { id: 20, title: "Master's Carillon", description: "The complete bell set, layered tetrads, and the final scaffold course.", puzzles: ["fullCarillon", "cDEG", "cEGA"], layout: 4, tiles: [128, 272, 400, 736, 800], tileWarning: 1, tileRecovery: 1.6, chordSeconds: 22, plasterScale: 1.8 }
+        { id: 1, title: "First Resonance", description: "A two-note opening harmony with wide scaffold landings.", puzzles: ["openFifth"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9, plasterRequired: 0, connectionCount: 4, platformScale: 1, platformSpread: 1 },
+        { id: 2, title: "Blueflower Echo", description: "A second interval, three unstable stones, and one cured mosaic.", puzzles: ["dFifth"], layout: 1, tiles: [272, 400, 800], tileWarning: 2, tileRecovery: 3, chordSeconds: 42, plasterScale: 0.95, plasterRequired: 1, connectionCount: 4, platformScale: 0.99, platformSpread: 1 },
+        { id: 3, title: "Timber Interval", description: "A third dyad, four floor hazards, and one plaster seal.", puzzles: ["eGPair"], layout: 2, tiles: [128, 336, 736, 800], tileWarning: 1.95, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 0.99 },
+        { id: 4, title: "First Triad", description: "A first three-note chord over four hazards; cure one panel to open the gate.", puzzles: ["cMajor"], layout: 3, tiles: [128, 304, 736, 800], tileWarning: 1.9, tileRecovery: 2.9, chordSeconds: 38, plasterScale: 1.1, plasterRequired: 1, connectionCount: 5, platformScale: 0.97, platformSpread: 0.98 },
+        { id: 5, title: "Minor Chord Trial", description: "Resolve a minor triad and cure two mosaics across four unstable stones.", puzzles: ["aMinor"], layout: 4, tiles: [128, 272, 400, 800], tileWarning: 1.85, tileRecovery: 2.8, chordSeconds: 37, plasterScale: 1.15, plasterRequired: 2, connectionCount: 6, platformScale: 0.96, platformSpread: 0.97 },
+        { id: 6, title: "Twin Tones", description: "Two triads, five floor hazards, and two plaster seals.", puzzles: ["dSuspended", "cMajor"], layout: 0, tiles: [128, 272, 400, 736, 800], tileWarning: 1.8, tileRecovery: 2.8, chordSeconds: 36, plasterScale: 1.2, plasterRequired: 2, connectionCount: 6, platformScale: 0.95, platformSpread: 0.96 },
+        { id: 7, title: "Three-Step Rise", description: "Two changing triads with five hazards and two panels to cure.", puzzles: ["cDE", "cMajor"], layout: 1, tiles: [128, 304, 400, 736, 800], tileWarning: 1.75, tileRecovery: 2.7, chordSeconds: 35, plasterScale: 1.25, plasterRequired: 2, connectionCount: 7, platformScale: 0.94, platformSpread: 0.95 },
+        { id: 8, title: "Carillon Cross", description: "Two linked triads, five floor hazards, and two required mosaics.", puzzles: ["cDA", "aMinor"], layout: 2, tiles: [128, 272, 400, 736, 800], tileWarning: 1.7, tileRecovery: 2.7, chordSeconds: 34, plasterScale: 1.3, plasterRequired: 2, connectionCount: 7, platformScale: 0.93, platformSpread: 0.94 },
+        { id: 9, title: "Pilgrim's Turn", description: "Two contrasting triads and eight linked carillon bells.", puzzles: ["cGA", "dSuspended"], layout: 3, tiles: [128, 272, 400, 736, 832], tileWarning: 1.65, tileRecovery: 2.6, chordSeconds: 33, plasterScale: 1.35, plasterRequired: 2, connectionCount: 8, platformScale: 0.92, platformSpread: 0.93 },
+        { id: 10, title: "Golden Gate", description: "A four-note harmony and a major triad across five hazards; cure two panels.", puzzles: ["dEGA", "cMajor"], layout: 4, tiles: [128, 272, 400, 736, 832], tileWarning: 1.6, tileRecovery: 2.6, chordSeconds: 32, plasterScale: 1.4, plasterRequired: 2, connectionCount: 8, platformScale: 0.91, platformSpread: 0.92 },
+        { id: 11, title: "Four-Bell Flight", description: "A four-note harmony, a triad, five hazards, and two plaster seals.", puzzles: ["cDEA", "aMinor"], layout: 0, tiles: [128, 272, 400, 560, 800], tileWarning: 1.55, tileRecovery: 2.5, chordSeconds: 31, plasterScale: 1.45, plasterRequired: 2, connectionCount: 9, platformScale: 0.9, platformSpread: 0.91 },
+        { id: 12, title: "Lime Trial", description: "Three harmonies with four- and three-note voicings plus two mosaics.", puzzles: ["cEGA", "dSuspended", "cDE"], layout: 1, tiles: [128, 272, 400, 560, 800], tileWarning: 1.5, tileRecovery: 2.5, chordSeconds: 30, plasterScale: 1.5, plasterRequired: 2, connectionCount: 9, platformScale: 0.89, platformSpread: 0.9 },
+        { id: 13, title: "Dome Resonance", description: "Three changing harmonies, six unstable stones, and two cured mosaics.", puzzles: ["cDGA", "cDEA", "cMajor"], layout: 2, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.48, tileRecovery: 2.45, chordSeconds: 29, plasterScale: 1.5, plasterRequired: 2, connectionCount: 10, platformScale: 0.88, platformSpread: 0.89 },
+        { id: 14, title: "Tetrad Passage", description: "Three four-note harmonies across six hazards; cure all three panels.", puzzles: ["dEGA", "cDEA", "cEGA"], layout: 3, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.46, tileRecovery: 2.4, chordSeconds: 28, plasterScale: 1.55, plasterRequired: 3, connectionCount: 10, platformScale: 0.87, platformSpread: 0.88 },
+        { id: 15, title: "Full Bell Chorus", description: "A five-note chord, two tetrads, six hazards, and three required mosaics.", puzzles: ["fullCarillon", "cEGA", "cDGA"], layout: 4, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.44, tileRecovery: 2.35, chordSeconds: 27, plasterScale: 1.6, plasterRequired: 3, connectionCount: 10, platformScale: 0.86, platformSpread: 0.87 },
+        { id: 16, title: "Crossbeam Tetrads", description: "Three four-note chords on the narrow course; cure all three mosaics.", puzzles: ["cDEA", "dEGA", "cEGA"], layout: 0, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.42, tileRecovery: 2.3, chordSeconds: 26, plasterScale: 1.6, plasterRequired: 3, connectionCount: 10, platformScale: 0.85, platformSpread: 0.86 },
+        { id: 17, title: "Rising Tetrads", description: "Three four-note changes, six unstable stones, and all plaster seals.", puzzles: ["cDEG", "cDEA", "dEGA"], layout: 1, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.4, tileRecovery: 2.25, chordSeconds: 25, plasterScale: 1.65, plasterRequired: 3, connectionCount: 10, platformScale: 0.84, platformSpread: 0.85 },
+        { id: 18, title: "Difficult Drying", description: "A full carillon followed by two tetrads on narrow, unstable scaffolds.", puzzles: ["fullCarillon", "cDGA", "cDEG"], layout: 2, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.38, tileRecovery: 2.2, chordSeconds: 24, plasterScale: 1.7, plasterRequired: 3, connectionCount: 10, platformScale: 0.83, platformSpread: 0.84 },
+        { id: 19, title: "Last Harmonies", description: "Four complex chord changes, six hazards, and three plaster seals.", puzzles: ["cDGA", "cDEA", "dEGA", "fullCarillon"], layout: 3, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.36, tileRecovery: 2.15, chordSeconds: 23, plasterScale: 1.75, plasterRequired: 3, connectionCount: 10, platformScale: 0.82, platformSpread: 0.83 },
+        { id: 20, title: "Master's Carillon", description: "Four final harmonies, six unstable stones, the narrow course, and all three mosaics.", puzzles: ["fullCarillon", "cDEG", "cEGA", "cDGA"], layout: 4, tiles: [128, 272, 400, 560, 736, 832], tileWarning: 1.35, tileRecovery: 2.1, chordSeconds: 22, plasterScale: 1.8, plasterRequired: 3, connectionCount: 10, platformScale: 0.81, platformSpread: 0.82 }
       ];
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
@@ -1210,14 +1222,7 @@
             { id: "bell-g4", note: "G4", frequency: 392, x: 555, y: 282, scale: 0.72, radius: 112, accent: "#a9c5ef", particleColor: PARTICLE_COLOR.G4, activated: false, pulse: 0, vibration: 0 },
             { id: "bell-a4", note: "A4", frequency: 440, x: 625, y: 300, scale: 0.72, radius: 112, accent: "#d4a9e8", particleColor: PARTICLE_COLOR.A4, activated: false, pulse: 0, vibration: 0 }
           ],
-          connections: [
-            { from: "bell-c4", to: "bell-d4" },
-            { from: "bell-d4", to: "bell-e4" },
-            { from: "bell-e4", to: "bell-g4" },
-            { from: "bell-g4", to: "bell-a4" },
-            { from: "bell-c4", to: "bell-e4" },
-            { from: "bell-e4", to: "bell-a4" }
-          ]
+          connections: BELL_CONNECTIONS.slice(0, 4)
         },
         gate: {
           unlocked: false,
@@ -1257,14 +1262,19 @@
           speed: 0.5 + random() * 1.2
         }));
 
+        const definition = state.stage.definition;
         const platformIds = ["lower-west", "lower-east", "middle-west", "middle-east", "upper-west"];
-        const coursePlatforms = COURSE_LAYOUTS[state.stage.definition.layout].map(([x, y, width], index) => ({
-          id: platformIds[index],
-          x,
-          y,
-          width,
-          height: 12
-        }));
+        const coursePlatforms = COURSE_LAYOUTS[definition.layout].map(([x, y, width], index) => {
+          const platformWidth = Math.max(96, width * definition.platformScale);
+          const centerX = WIDTH / 2 + (x + width / 2 - WIDTH / 2) * definition.platformSpread;
+          return {
+            id: platformIds[index],
+            x: centerX - platformWidth / 2,
+            y,
+            width: platformWidth,
+            height: 12
+          };
+        });
         state.environment.coursePlatforms = coursePlatforms;
 
         const unstableTiles = state.stage.definition.tiles.map((x, index) => ({
@@ -2237,6 +2247,7 @@
 
         const carillon = state.carillon;
         carillon.activeNotes = [];
+        carillon.connections = BELL_CONNECTIONS.slice(0, definition.connectionCount);
         carillon.puzzles = definition.puzzles.map((chordId) => ({
           name: CHORD_LIBRARY[chordId].name,
           notes: [...CHORD_LIBRARY[chordId].notes]
@@ -2269,8 +2280,6 @@
         updateChordStatus();
         updateGameHUD();
         renderStageSelector();
-        gameHint.textContent =
-          `STAGE ${String(definition.id).padStart(2, "0")} · ${definition.title} · TILES ${definition.tileWarning.toFixed(1)}s · E INTERACT`;
         stageToggle.focus();
         showHudMessage(`STAGE ${String(definition.id).padStart(2, "0")} · ${definition.title}`, "info");
       }
@@ -2316,6 +2325,15 @@
 
       function toggleStageSelector() {
         setStageSelectorOpen(!state.stage.selectorOpen);
+      }
+
+      function getPlasterRequirementProgress() {
+        const required = state.stage.definition.plasterRequired;
+        const completed = state.mosaics
+          .slice(0, required)
+          .filter((mosaic) => mosaic.activated && mosaic.plaster.stage === "dry")
+          .length;
+        return { required, completed };
       }
 
       function updateGameHUD() {
@@ -2382,6 +2400,14 @@
         }
 
         setHudText(hudPlayerPosition, `X ${Math.round(state.player.x)}  Y ${Math.round(state.player.y)}`);
+        const plasterProgress = getPlasterRequirementProgress();
+        const plasterHint = plasterProgress.required > 0
+          ? `PLASTER ${plasterProgress.completed}/${plasterProgress.required}`
+          : "PLASTER OPTIONAL";
+        setHudText(
+          gameHint,
+          `STAGE ${String(state.stage.number).padStart(2, "0")} · ${state.stage.definition.title} · TILES ${state.stage.definition.tileWarning.toFixed(1)}s · ${plasterHint} · E INTERACT`
+        );
       }
 
       function drawReliquary(time) {
@@ -3362,6 +3388,25 @@
         }
       }
 
+      function tryBeginGateOpening() {
+        const gate = state.gate;
+        if (!state.stage.completionPending || gate.unlocked || gate.opening) {
+          return;
+        }
+
+        const plasterProgress = getPlasterRequirementProgress();
+        const remaining = plasterProgress.required - plasterProgress.completed;
+        if (remaining > 0) {
+          showHudMessage(
+            `HARMONY RESOLVED · CURE ${remaining} REQUIRED MOSAIC${remaining === 1 ? "" : "S"}`,
+            "warning"
+          );
+          updateChordStatus();
+          return;
+        }
+        beginGateOpening();
+      }
+
       function beginGateOpening() {
         const gate = state.gate;
         if (gate.unlocked || gate.opening) {
@@ -3384,6 +3429,9 @@
           12
         );
         playGateUnlockSound();
+        if (state.stage.definition.plasterRequired > 0) {
+          showHudMessage("PLASTER SEALS COMPLETE · GATE RESONATING", "success");
+        }
       }
 
       function updateGate(deltaTime) {
@@ -3445,7 +3493,7 @@
           playPuzzleChord(puzzle.notes);
           if (carillon.puzzleIndex === carillon.puzzles.length - 1) {
             state.stage.completionPending = true;
-            beginGateOpening();
+            tryBeginGateOpening();
           }
         } else if (selectedNotes.some((note) => !puzzle.notes.includes(note))) {
           carillon.feedback = "incorrect";
@@ -3472,9 +3520,15 @@
           ready: "Activate the target bells.",
           partial: `${carillon.activeNotes.length} target notes selected.`,
           incorrect: "Incorrect chord. Toggle off notes that are not in the target.",
-          correct: "Correct chord. Preparing the next harmony.",
+          correct: carillon.puzzleIndex === carillon.puzzles.length - 1
+            ? "Final harmony resolved."
+            : "Correct chord. Preparing the next harmony.",
           timeout: "Time expired. Selected bells cleared; retrying this chord.",
-          complete: "All chord puzzles solved."
+          complete: state.gate.opening
+            ? "All harmonies resolved. Gate opening."
+            : state.stage.completionPending
+              ? "All harmonies solved. Complete the required plaster panels."
+              : "All chord puzzles solved."
         }[carillon.feedback];
         const gateText = state.gate.unlocked
           ? "Gate unlocked."
@@ -3564,6 +3618,9 @@
           emitPlasterParticles(target.item, 12);
           playMosaicSound(target.item.activated);
           setPlasterStatus(`${target.item.id} mosaic ${target.item.activated ? "activated" : "deactivated"}.`);
+          if (target.item.activated) {
+            tryBeginGateOpening();
+          }
           return;
         }
 
