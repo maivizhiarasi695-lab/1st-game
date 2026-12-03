@@ -121,7 +121,7 @@
       outline: none;
     }
 
-    .tile-hint {
+    .game-hint {
       color: #c39067;
       font-size: 10px;
       white-space: nowrap;
@@ -180,7 +180,7 @@
         id="game-canvas"
         width="960"
         height="600"
-        aria-label="THR HARMONIC DOME game. Use arrow keys or A and D to move, and Space to jump."
+        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby mosaics."
         role="img"
       >
         Your browser does not support HTML canvas.
@@ -189,7 +189,7 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
-      <span class="tile-hint">UNSTABLE TILES &middot; 2s TO COLLAPSE</span>
+      <span class="game-hint">TILES: 2s TO CRUMBLE &middot; E MOSAICS</span>
       <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
@@ -214,7 +214,8 @@
         input: {
           left: false,
           right: false,
-          jumpQueued: false
+          jumpQueued: false,
+          interactQueued: false
         },
         player: {
           x: 480,
@@ -231,6 +232,11 @@
           animationState: "idle",
           animationTime: 0
         },
+        mosaics: [
+          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", activated: false, pulse: 0 },
+          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", activated: false, pulse: 0 },
+          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", activated: false, pulse: 0 }
+        ],
         environment: {
           groundY: GROUND_Y,
           particles: [],
@@ -834,6 +840,140 @@
         context.stroke();
       }
 
+      function findNearestMosaic() {
+        const player = state.player;
+        const playerY = player.y - player.height / 2;
+        let nearest = null;
+        let nearestDistance = Infinity;
+
+        for (const mosaic of state.mosaics) {
+          const dx = player.x - (mosaic.x + mosaic.width / 2);
+          const dy = playerY - (mosaic.y + mosaic.height / 2);
+          const distance = Math.hypot(dx, dy);
+          if (distance <= 112 && distance < nearestDistance) {
+            nearest = mosaic;
+            nearestDistance = distance;
+          }
+        }
+        return nearest;
+      }
+
+      function drawMosaicPanels(time) {
+        const nearbyMosaic = findNearestMosaic();
+        for (const mosaic of state.mosaics) {
+          const centerX = mosaic.x + mosaic.width / 2;
+          const centerY = mosaic.y + mosaic.height / 2;
+          const colors = mosaic.activated
+            ? ["#5de3c2", "#f7d276", "#fa8e6d", "#8fd8ed"]
+            : ["#547c73", "#b99359", "#985b49", "#879aa0"];
+          const halo = context.createRadialGradient(centerX, centerY, 5, centerX, centerY, 72);
+          halo.addColorStop(0, `rgba(94, 242, 205, ${mosaic.activated ? 0.3 + mosaic.pulse * 0.16 : 0})`);
+          halo.addColorStop(1, "rgba(94, 242, 205, 0)");
+          context.fillStyle = halo;
+          context.fillRect(centerX - 72, centerY - 72, 144, 144);
+
+          context.save();
+          context.shadowBlur = mosaic.activated ? 17 + mosaic.pulse * 12 : 0;
+          context.shadowColor = "#6bffe0";
+          context.fillStyle = "#47372a";
+          context.beginPath();
+          context.roundRect(mosaic.x, mosaic.y, mosaic.width, mosaic.height, 5);
+          context.fill();
+          context.shadowBlur = 0;
+
+          const plaster = context.createLinearGradient(mosaic.x, mosaic.y, mosaic.x + mosaic.width, mosaic.y + mosaic.height);
+          plaster.addColorStop(0, "#d5c09b");
+          plaster.addColorStop(0.5, mosaic.activated ? "#c8ddbd" : "#b39b74");
+          plaster.addColorStop(1, "#776047");
+          context.fillStyle = plaster;
+          context.beginPath();
+          context.roundRect(mosaic.x + 3, mosaic.y + 3, mosaic.width - 6, mosaic.height - 6, 3);
+          context.fill();
+
+          context.save();
+          context.beginPath();
+          context.roundRect(mosaic.x + 7, mosaic.y + 7, mosaic.width - 14, mosaic.height - 14, 2);
+          context.clip();
+          context.fillStyle = "#263a3a";
+          context.fillRect(mosaic.x + 7, mosaic.y + 7, mosaic.width - 14, mosaic.height - 14);
+
+          if (mosaic.pattern === "sunburst") {
+            for (let ray = 0; ray < 12; ray += 1) {
+              const start = (ray * Math.PI) / 6;
+              const end = start + Math.PI / 12;
+              context.fillStyle = colors[ray % colors.length];
+              context.beginPath();
+              context.moveTo(centerX, centerY);
+              context.lineTo(centerX + Math.cos(start) * 23, centerY + Math.sin(start) * 31);
+              context.lineTo(centerX + Math.cos(end) * 23, centerY + Math.sin(end) * 31);
+              context.closePath();
+              context.fill();
+            }
+            context.fillStyle = mosaic.activated ? "#fff0a8" : "#e4c87e";
+            context.beginPath();
+            context.arc(centerX, centerY, 8, 0, Math.PI * 2);
+            context.fill();
+            context.beginPath();
+            context.arc(centerX, centerY, 3, 0, Math.PI * 2);
+            context.fillStyle = "#35564e";
+            context.fill();
+          } else if (mosaic.pattern === "rosette") {
+            for (let petal = 0; petal < 8; petal += 1) {
+              context.save();
+              context.translate(centerX, centerY);
+              context.rotate((petal * Math.PI) / 4);
+              context.fillStyle = colors[petal % colors.length];
+              context.beginPath();
+              context.ellipse(0, -12, 5, 12, 0, 0, Math.PI * 2);
+              context.fill();
+              context.strokeStyle = "rgba(248, 224, 172, 0.72)";
+              context.lineWidth = 1;
+              context.stroke();
+              context.restore();
+            }
+            context.fillStyle = mosaic.activated ? "#fff0a8" : "#dec27c";
+            context.beginPath();
+            context.arc(centerX, centerY, 6, 0, Math.PI * 2);
+            context.fill();
+          } else {
+            for (let row = 0; row < 5; row += 1) {
+              const y = mosaic.y + 13 + row * 10;
+              context.fillStyle = colors[row % colors.length];
+              context.beginPath();
+              context.moveTo(mosaic.x + 9, y);
+              context.lineTo(centerX, y + 8);
+              context.lineTo(mosaic.x + mosaic.width - 9, y);
+              context.lineTo(centerX, y + 4);
+              context.closePath();
+              context.fill();
+              context.strokeStyle = "rgba(246, 221, 170, 0.72)";
+              context.lineWidth = 1;
+              context.stroke();
+            }
+          }
+          context.restore();
+
+          context.strokeStyle = mosaic.activated ? "#b9ffe8" : "#e0c58f";
+          context.lineWidth = mosaic.activated ? 2 : 1;
+          context.beginPath();
+          context.roundRect(mosaic.x + 2.5, mosaic.y + 2.5, mosaic.width - 5, mosaic.height - 5, 4);
+          context.stroke();
+          context.restore();
+
+          if (nearbyMosaic === mosaic) {
+            context.fillStyle = "rgba(31, 24, 18, 0.88)";
+            context.beginPath();
+            context.roundRect(centerX - 10, mosaic.y - 17, 20, 14, 4);
+            context.fill();
+            context.fillStyle = "#ffe5aa";
+            context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
+            context.textAlign = "center";
+            context.fillText("E", centerX, mosaic.y - 7);
+            context.textAlign = "start";
+          }
+        }
+      }
+
       function drawDome(time) {
         const centerX = 480;
         const baseY = 378;
@@ -1311,6 +1451,19 @@
         }
       }
 
+      function interactWithNearbyMosaic() {
+        if (!state.input.interactQueued) {
+          return;
+        }
+        state.input.interactQueued = false;
+
+        const mosaic = findNearestMosaic();
+        if (mosaic) {
+          mosaic.activated = !mosaic.activated;
+          mosaic.pulse = 1;
+        }
+      }
+
       function update(deltaTime) {
         const player = state.player;
         const direction = Number(state.input.right) - Number(state.input.left);
@@ -1339,6 +1492,10 @@
         for (const object of state.environment.interactives) {
           object.pulse = Math.max(0, object.pulse - deltaTime * 1.8);
         }
+        for (const mosaic of state.mosaics) {
+          mosaic.pulse = Math.max(0, mosaic.pulse - deltaTime * 1.8);
+        }
+        interactWithNearbyMosaic();
         detectInteractiveCollisions();
 
         const nextAnimationState = !player.grounded
@@ -1356,6 +1513,7 @@
         drawBackground(state.elapsed);
         drawDome(state.elapsed);
         drawArchitecture();
+        drawMosaicPanels(state.elapsed);
         drawBells(state.elapsed);
         drawScaffolding();
         drawCoursePlatforms();
@@ -1391,6 +1549,8 @@
           state.input.right = isPressed;
         } else if ((key === "arrowup" || key === "w" || key === " ") && isPressed && !event.repeat) {
           state.input.jumpQueued = true;
+        } else if (key === "e" && isPressed && !event.repeat) {
+          state.input.interactQueued = true;
         }
       }
 
@@ -1407,6 +1567,7 @@
           state.input.left = false;
           state.input.right = false;
           state.input.jumpQueued = false;
+          state.input.interactQueued = false;
         });
         window.requestAnimationFrame(frame);
       }
