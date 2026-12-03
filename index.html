@@ -23,7 +23,7 @@
         id="game-canvas"
         width="960"
         height="600"
-        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics. Play the target chord to unlock the acoustic gate."
+        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics. Play the target chord or note sequence, then complete the required mosaics to open the acoustic gate."
         role="img"
       >
         Your browser does not support HTML canvas.
@@ -38,16 +38,16 @@
             </span>
           </div>
           <div class="hud-block" aria-label="Puzzle progress">
-            <span class="hud-label">Puzzle <span id="hud-progress-count">01 / 03</span></span>
-            <strong class="hud-puzzle-title" id="hud-puzzle-title">C Major</strong>
-            <span class="hud-target" id="hud-target">C4 + E4 + G4</span>
+            <span class="hud-label">Puzzle <span id="hud-progress-count">01 / 01</span></span>
+            <strong class="hud-puzzle-title" id="hud-puzzle-title">C-E-G-B Sequence</strong>
+            <span class="hud-target" id="hud-target">C4 → E4 → G4 → B4</span>
             <span class="hud-pips" aria-hidden="true">
               <span class="hud-pip"></span><span class="hud-pip"></span><span class="hud-pip"></span><span class="hud-pip"></span>
             </span>
           </div>
           <div class="hud-block">
-            <span class="hud-label">Chord timer</span>
-            <strong class="hud-timer" id="hud-timer">00:30</strong>
+            <span class="hud-label">Music timer</span>
+            <strong class="hud-timer" id="hud-timer">00:45</strong>
             <span class="hud-meter"><span class="hud-meter-fill" id="hud-timer-fill"></span></span>
           </div>
           <div class="hud-block">
@@ -56,8 +56,11 @@
               <span class="hud-note-chip" data-note="C4" aria-label="C4 inactive">C4</span>
               <span class="hud-note-chip" data-note="D4" aria-label="D4 inactive">D4</span>
               <span class="hud-note-chip" data-note="E4" aria-label="E4 inactive">E4</span>
+              <span class="hud-note-chip" data-note="F4" aria-label="F4 inactive">F4</span>
               <span class="hud-note-chip" data-note="G4" aria-label="G4 inactive">G4</span>
               <span class="hud-note-chip" data-note="A4" aria-label="A4 inactive">A4</span>
+              <span class="hud-note-chip" data-note="B4" aria-label="B4 inactive">B4</span>
+              <span class="hud-note-chip" data-note="C5" aria-label="C5 inactive">C5</span>
             </div>
           </div>
         </div>
@@ -171,7 +174,7 @@
             <div class="instruction-item"><strong>Interact</strong><span>E near bells / mosaics</span></div>
             <div class="instruction-item"><strong>Pause</strong><span>Esc / P</span></div>
           </div>
-          <p class="instruction-note">Listen to the target chord and ring its bells in order. Cure the required plaster panels, then cross the acoustic gate. Unstable tiles collapse shortly after you land.</p>
+          <p class="instruction-note">For sequences, ring the bells in order; for chords, activate every target note. Cure and activate the required plaster mosaics, then cross the acoustic gate. Unstable tiles collapse shortly after you land.</p>
           <div class="menu-actions menu-actions-single">
             <button class="menu-button menu-button-primary" id="instructions-back" type="button">Back</button>
           </div>

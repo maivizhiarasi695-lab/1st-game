@@ -8,6 +8,7 @@
       const FIXED_TIMESTEP = 1 / 60;
       const MAX_FRAME_DELTA = 0.25;
       const MAX_VISUAL_PARTICLES = 192;
+      const SEQUENCE_BELL_TARGET_FACTOR = 0.4;
       const PARTICLE_COLOR = Object.freeze({
         DUST: 0,
         LIME: 1,
@@ -16,7 +17,10 @@
         D4: 4,
         E4: 5,
         G4: 6,
-        A4: 7
+        A4: 7,
+        F4: 8,
+        B4: 9,
+        C5: 10
       });
       const PARTICLE_PALETTE = [
         "rgba(255, 222, 164, 0.72)",
@@ -26,7 +30,10 @@
         "rgba(240, 208, 125, 0.9)",
         "rgba(243, 164, 125, 0.9)",
         "rgba(169, 197, 239, 0.9)",
-        "rgba(212, 169, 232, 0.9)"
+        "rgba(212, 169, 232, 0.9)",
+        "rgba(239, 148, 105, 0.9)",
+        "rgba(164, 223, 148, 0.9)",
+        "rgba(252, 218, 133, 0.9)"
       ];
       const PLASTER_GLOW_COLORS = Object.freeze({
         wet: "121, 220, 224",
@@ -57,6 +64,7 @@
         cEGA: { name: "C-E-G-A Tetrad", notes: ["C4", "E4", "G4", "A4"] },
         cDGA: { name: "C-D-G-A Tetrad", notes: ["C4", "D4", "G4", "A4"] },
         fullCarillon: { name: "Full Carillon", notes: ["C4", "D4", "E4", "G4", "A4"] },
+        cEGB: { name: "C-E-G-B Sequence", notes: ["C4", "E4", "G4", "B4"], sequence: true },
         dEPair: { name: "D-E Pair", notes: ["D4", "E4"] },
         cDPair: { name: "C-D Pair", notes: ["C4", "D4"] },
         cDEG: { name: "C-D-E-G Tetrad", notes: ["C4", "D4", "E4", "G4"] },
@@ -74,17 +82,20 @@
       const BELL_CONNECTIONS = [
         { from: "bell-c4", to: "bell-d4" },
         { from: "bell-d4", to: "bell-e4" },
-        { from: "bell-e4", to: "bell-g4" },
+        { from: "bell-e4", to: "bell-f4" },
+        { from: "bell-f4", to: "bell-g4" },
         { from: "bell-g4", to: "bell-a4" },
+        { from: "bell-a4", to: "bell-b4" },
+        { from: "bell-b4", to: "bell-c5" },
         { from: "bell-c4", to: "bell-e4" },
-        { from: "bell-d4", to: "bell-g4" },
-        { from: "bell-e4", to: "bell-a4" },
-        { from: "bell-c4", to: "bell-g4" },
-        { from: "bell-d4", to: "bell-a4" },
-        { from: "bell-c4", to: "bell-a4" }
+        { from: "bell-e4", to: "bell-g4" },
+        { from: "bell-g4", to: "bell-b4" },
+        { from: "bell-d4", to: "bell-f4" },
+        { from: "bell-f4", to: "bell-a4" },
+        { from: "bell-a4", to: "bell-c5" }
       ];
       const STAGE_DEFINITIONS = [
-        { id: 1, title: "First Resonance", description: "A two-note opening harmony with wide scaffold landings.", puzzles: ["openFifth"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9, plasterRequired: 0, connectionCount: 4, platformScale: 1, platformSpread: 1 },
+        { id: 1, title: "First Resonance", description: "Play C-E-G-B in order, then activate a cured mosaic to open the gate.", puzzles: ["cEGB"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9, plasterRequired: 1, connectionCount: 7, platformScale: 1, platformSpread: 1 },
         { id: 2, title: "Blueflower Echo", description: "A second interval, three unstable stones, and one cured mosaic.", puzzles: ["dFifth"], layout: 1, tiles: [272, 400, 800], tileWarning: 2, tileRecovery: 3, chordSeconds: 42, plasterScale: 0.95, plasterRequired: 1, connectionCount: 4, platformScale: 0.99, platformSpread: 1 },
         { id: 3, title: "The Shattered Scaffolding", description: "Climb fractured stonework, evade eight two-second floor collapses, and sound the E-G interval.", puzzles: ["eGPair"], layout: 5, tiles: [96, 160, 272, 360, 520, 608, 736, 810], tileWarning: 2, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 1 },
         { id: 4, title: "First Triad", description: "A first three-note chord over four hazards; cure one panel to open the gate.", puzzles: ["cMajor"], layout: 3, tiles: [128, 304, 736, 800], tileWarning: 1.9, tileRecovery: 2.9, chordSeconds: 38, plasterScale: 1.1, plasterRequired: 1, connectionCount: 5, platformScale: 0.97, platformSpread: 0.98 },
@@ -273,8 +284,9 @@
         },
         carillon: {
           activeNotes: [],
+          sequenceNotes: [],
           puzzles: [
-            { name: "C Major", notes: ["C4", "E4", "G4"] },
+            { name: "C-E-G-B Sequence", notes: ["C4", "E4", "G4", "B4"], sequence: true },
             { name: "D Suspended", notes: ["D4", "G4", "A4"] },
             { name: "A Minor", notes: ["A4", "C4", "E4"] }
           ],
@@ -284,13 +296,16 @@
           feedback: "ready",
           feedbackTimer: 0,
           bells: [
-            { id: "bell-c4", note: "C4", frequency: 261.63, x: 335, y: 300, scale: 0.72, radius: 112, accent: "#8fe3d2", particleColor: PARTICLE_COLOR.C4, activated: false, pulse: 0, vibration: 0 },
-            { id: "bell-d4", note: "D4", frequency: 293.66, x: 405, y: 282, scale: 0.72, radius: 112, accent: "#f0d07d", particleColor: PARTICLE_COLOR.D4, activated: false, pulse: 0, vibration: 0 },
-            { id: "bell-e4", note: "E4", frequency: 329.63, x: 480, y: 268, scale: 0.72, radius: 112, accent: "#f3a47d", particleColor: PARTICLE_COLOR.E4, activated: false, pulse: 0, vibration: 0 },
-            { id: "bell-g4", note: "G4", frequency: 392, x: 555, y: 282, scale: 0.72, radius: 112, accent: "#a9c5ef", particleColor: PARTICLE_COLOR.G4, activated: false, pulse: 0, vibration: 0 },
-            { id: "bell-a4", note: "A4", frequency: 440, x: 625, y: 300, scale: 0.72, radius: 112, accent: "#d4a9e8", particleColor: PARTICLE_COLOR.A4, activated: false, pulse: 0, vibration: 0 }
+            { id: "bell-c4", note: "C4", frequency: 261.63, x: 300, y: 304, scale: 0.72, radius: 112, accent: "#8fe3d2", particleColor: PARTICLE_COLOR.C4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-d4", note: "D4", frequency: 293.66, x: 355, y: 286, scale: 0.72, radius: 112, accent: "#f0d07d", particleColor: PARTICLE_COLOR.D4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-e4", note: "E4", frequency: 329.63, x: 410, y: 270, scale: 0.72, radius: 112, accent: "#f3a47d", particleColor: PARTICLE_COLOR.E4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-f4", note: "F4", frequency: 349.23, x: 465, y: 260, scale: 0.72, radius: 112, accent: "#ef9469", particleColor: PARTICLE_COLOR.F4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-g4", note: "G4", frequency: 392, x: 520, y: 270, scale: 0.72, radius: 112, accent: "#a9c5ef", particleColor: PARTICLE_COLOR.G4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-a4", note: "A4", frequency: 440, x: 575, y: 286, scale: 0.72, radius: 112, accent: "#d4a9e8", particleColor: PARTICLE_COLOR.A4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-b4", note: "B4", frequency: 493.88, x: 630, y: 304, scale: 0.72, radius: 112, accent: "#a4df94", particleColor: PARTICLE_COLOR.B4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-c5", note: "C5", frequency: 523.25, x: 685, y: 286, scale: 0.72, radius: 112, accent: "#fcda85", particleColor: PARTICLE_COLOR.C5, activated: false, pulse: 0, vibration: 0 }
           ],
-          connections: BELL_CONNECTIONS.slice(0, 4)
+          connections: BELL_CONNECTIONS.slice(0, 7)
         },
         gate: {
           unlocked: false,
@@ -1436,10 +1451,12 @@
 
         const carillon = state.carillon;
         carillon.activeNotes = [];
-        carillon.connections = BELL_CONNECTIONS.slice(0, definition.connectionCount);
+        carillon.sequenceNotes = [];
+        carillon.connections = BELL_CONNECTIONS.slice(0, Math.max(carillon.bells.length - 1, definition.connectionCount));
         carillon.puzzles = definition.puzzles.map((chordId) => ({
           name: CHORD_LIBRARY[chordId].name,
-          notes: [...CHORD_LIBRARY[chordId].notes]
+          notes: [...CHORD_LIBRARY[chordId].notes],
+          sequence: CHORD_LIBRARY[chordId].sequence === true
         }));
         carillon.puzzleIndex = 0;
         carillon.puzzleDuration = definition.chordSeconds;
@@ -1485,6 +1502,7 @@
         carillon.feedbackTimer = 0;
         carillon.puzzleTimer = 0;
         carillon.activeNotes = [];
+        carillon.sequenceNotes = [];
         for (const bell of carillon.bells) {
           bell.activated = false;
         }
@@ -1598,7 +1616,7 @@
         state.accumulator = 0;
         loadStage(1);
         closeMenuOverlay();
-        showHudMessage("THE PILGRIMAGE BEGINS · LISTEN FOR THE FIRST HARMONY", "info");
+        showHudMessage("THE PILGRIMAGE BEGINS · FOLLOW THE TARGET NOTES", "info");
       }
 
       function continueGame() {
@@ -1687,7 +1705,9 @@
           ? `${String(carillon.puzzleIndex + 1).padStart(2, "0")} / ${String(carillon.puzzles.length).padStart(2, "0")}`
           : `${String(carillon.puzzles.length).padStart(2, "0")} / ${String(carillon.puzzles.length).padStart(2, "0")}`);
         setHudText(hudPuzzleTitle, puzzle ? puzzle.name : "All harmonies complete");
-        setHudText(hudTarget, puzzle ? puzzle.notes.join(" + ") : "Gate passage earned");
+        setHudText(hudTarget, puzzle
+          ? puzzle.sequence ? puzzle.notes.join(" → ") : puzzle.notes.join(" + ")
+          : "Gate passage earned");
         for (const [index, pip] of hudPips.entries()) {
           pip.hidden = index >= carillon.puzzles.length;
           pip.classList.toggle("is-complete", index < carillon.puzzleIndex);
@@ -1882,10 +1902,23 @@
       function findNearestInteractionTarget() {
         const player = state.player;
         const playerY = player.y - player.height / 2;
+        const puzzle = state.carillon.puzzles[state.carillon.puzzleIndex];
+        const expectedSequenceNote = puzzle && puzzle.sequence
+          ? puzzle.notes[state.carillon.sequenceNotes.length]
+          : null;
+        const bellInteractionLocked = !puzzle ||
+          state.carillon.feedback === "correct" ||
+          state.carillon.feedback === "timeout" ||
+          state.carillon.feedback === "complete" ||
+          (state.carillon.feedback === "incorrect" && puzzle.sequence);
+        const interactionTargets = [["mosaic", state.mosaics]];
+        if (!bellInteractionLocked) {
+          interactionTargets.push(["bell", state.carillon.bells]);
+        }
         let nearest = null;
         let nearestDistance = Infinity;
 
-        for (const [kind, targets] of [["mosaic", state.mosaics], ["bell", state.carillon.bells]]) {
+        for (const [kind, targets] of interactionTargets) {
           for (const item of targets) {
             const centerX = kind === "bell" ? item.x : item.x + item.width / 2;
             const centerY = kind === "bell" ? item.y : item.y + item.height / 2;
@@ -1893,9 +1926,12 @@
             const dy = playerY - centerY;
             const distance = Math.hypot(dx, dy);
             const radius = item.radius || 112;
-            if (distance <= radius && distance < nearestDistance) {
+            const targetDistance = kind === "bell" && item.note === expectedSequenceNote
+              ? distance * SEQUENCE_BELL_TARGET_FACTOR
+              : distance;
+            if (distance <= radius && targetDistance < nearestDistance) {
               nearest = { kind, item };
-              nearestDistance = distance;
+              nearestDistance = targetDistance;
             }
           }
         }
@@ -2848,7 +2884,7 @@
         const remaining = plasterProgress.required - plasterProgress.completed;
         if (remaining > 0) {
           showHudMessage(
-            `HARMONY RESOLVED · CURE ${remaining} REQUIRED MOSAIC${remaining === 1 ? "" : "S"}`,
+            `MUSIC RESOLVED · CURE ${remaining} REQUIRED MOSAIC${remaining === 1 ? "" : "S"}`,
             "warning"
           );
           updateChordStatus();
@@ -2922,38 +2958,53 @@
       function evaluateChordPuzzle() {
         const carillon = state.carillon;
         const puzzle = carillon.puzzles[carillon.puzzleIndex];
-        const selectedNotes = carillon.bells
+        const activeNotes = carillon.bells
           .filter((bell) => bell.activated)
           .map((bell) => bell.note);
-        carillon.activeNotes = selectedNotes;
+        carillon.activeNotes = activeNotes;
         if (!puzzle) {
           updateChordStatus();
           return;
         }
 
-        const matchesTarget = selectedNotes.length === puzzle.notes.length &&
-          puzzle.notes.every((note) => selectedNotes.includes(note));
+        const selectedNotes = puzzle.sequence ? carillon.sequenceNotes : activeNotes;
+        const wrongSequence = puzzle.sequence && selectedNotes.some(
+          (note, index) => puzzle.notes[index] !== note
+        );
+        const matchesTarget = !wrongSequence && selectedNotes.length === puzzle.notes.length &&
+          (puzzle.sequence
+            ? puzzle.notes.every((note, index) => selectedNotes[index] === note)
+            : puzzle.notes.every((note) => selectedNotes.includes(note)));
 
         if (matchesTarget) {
           carillon.feedback = "correct";
           carillon.feedbackTimer = 1.6;
           state.score += 100;
           animateHudScore();
-          showHudMessage("HARMONY RESOLVED · +100 POINTS", "success");
+          showHudMessage(
+            `${puzzle.sequence ? "SEQUENCE" : "HARMONY"} RESOLVED · +100 POINTS`,
+            "success"
+          );
           playPuzzleChord(puzzle.notes);
           if (carillon.puzzleIndex === carillon.puzzles.length - 1) {
             state.stage.completionPending = true;
             tryBeginGateOpening();
           }
-        } else if (selectedNotes.some((note) => !puzzle.notes.includes(note))) {
+        } else if (wrongSequence || (!puzzle.sequence &&
+            selectedNotes.some((note) => !puzzle.notes.includes(note)))) {
           carillon.feedback = "incorrect";
-          carillon.feedbackTimer = 0;
-          showHudMessage("DISSONANCE · ADJUST THE PLAYED NOTES", "warning");
+          carillon.feedbackTimer = puzzle.sequence ? 0.9 : 0;
+          showHudMessage(
+            puzzle.sequence ? "WRONG ORDER · SEQUENCE RESETTING" : "DISSONANCE · ADJUST THE PLAYED NOTES",
+            "warning"
+          );
         } else {
           carillon.feedback = selectedNotes.length > 0 ? "partial" : "ready";
           carillon.feedbackTimer = 0;
           showHudMessage(
-            selectedNotes.length > 0 ? `PLAYED · ${selectedNotes.join(" + ")}` : "PLAYED NOTES CLEARED",
+            selectedNotes.length > 0
+              ? `${puzzle.sequence ? "SEQUENCE" : "PLAYED"} · ${selectedNotes.join(puzzle.sequence ? " → " : " + ")}`
+              : "PLAYED NOTES CLEARED",
             "info"
           );
         }
@@ -2963,34 +3014,57 @@
       function updateChordStatus() {
         const carillon = state.carillon;
         const puzzle = carillon.puzzles[carillon.puzzleIndex];
-        const selected = carillon.activeNotes.length > 0
-          ? carillon.activeNotes.join(", ")
+        const selectedNotes = puzzle && puzzle.sequence ? carillon.sequenceNotes : carillon.activeNotes;
+        const selected = selectedNotes.length > 0
+          ? selectedNotes.join(puzzle && puzzle.sequence ? " → " : ", ")
           : "none";
         const feedbackText = {
-          ready: "Activate the target bells.",
-          partial: `${carillon.activeNotes.length} target notes selected.`,
-          incorrect: "Incorrect chord. Toggle off notes that are not in the target.",
+          ready: puzzle && puzzle.sequence ? "Play the target notes in order." : "Activate the target bells.",
+          partial: puzzle && puzzle.sequence
+            ? `${selectedNotes.length} sequence notes correct so far.`
+            : `${selectedNotes.length} target notes selected.`,
+          incorrect: puzzle && puzzle.sequence
+            ? "Incorrect order. The sequence will clear; try again from the first note."
+            : "Incorrect chord. Toggle off notes that are not in the target.",
           correct: carillon.puzzleIndex === carillon.puzzles.length - 1
-            ? "Final harmony resolved."
-            : "Correct chord. Preparing the next harmony.",
-          timeout: "Time expired. Selected bells cleared; retrying this chord.",
+            ? puzzle && puzzle.sequence ? "Final sequence resolved." : "Final harmony resolved."
+            : puzzle && puzzle.sequence ? "Correct sequence. Preparing the next puzzle." : "Correct chord. Preparing the next harmony.",
+          timeout: "Time expired. Selected bells cleared; retrying this puzzle.",
           complete: state.gate.opening
-            ? "All harmonies resolved. Gate opening."
+            ? "All music puzzles resolved. Gate opening."
             : state.stage.completionPending
-              ? "All harmonies solved. Complete the required plaster panels."
-              : "All chord puzzles solved."
+              ? "Music puzzle solved. Complete the required plaster panels."
+              : "All music puzzles solved."
         }[carillon.feedback];
         const gateText = state.gate.unlocked
           ? "Gate unlocked."
           : state.gate.opening ? "Gate resonating and opening." : "Gate sealed.";
 
         chordStatus.textContent = puzzle
-          ? `Chord ${carillon.puzzleIndex + 1} of ${carillon.puzzles.length}: ${puzzle.name}. Target: ${puzzle.notes.join(", ")}. Selected: ${selected}. ${feedbackText} ${gateText}`
-          : `All chord puzzles solved. Selected: ${selected}. ${gateText}`;
+          ? `${puzzle.sequence ? "Sequence" : "Puzzle"} ${carillon.puzzleIndex + 1} of ${carillon.puzzles.length}: ${puzzle.name}. Target ${puzzle.sequence ? "sequence" : "chord"}: ${puzzle.notes.join(puzzle.sequence ? " → " : ", ")}. Selected: ${selected}. ${feedbackText} ${gateText}`
+          : `All music puzzles solved. Selected: ${selected}. ${gateText}`;
       }
 
       function updateChordPuzzle(deltaTime) {
         const carillon = state.carillon;
+        const puzzle = carillon.puzzles[carillon.puzzleIndex];
+        if (carillon.feedback === "incorrect" && puzzle && puzzle.sequence) {
+          carillon.feedbackTimer -= deltaTime;
+          if (carillon.feedbackTimer > 0) {
+            return;
+          }
+
+          for (const bell of carillon.bells) {
+            bell.activated = false;
+          }
+          carillon.activeNotes = [];
+          carillon.sequenceNotes = [];
+          carillon.feedback = "ready";
+          carillon.feedbackTimer = 0;
+          updateChordStatus();
+          return;
+        }
+
         if (carillon.feedback === "correct") {
           carillon.feedbackTimer -= deltaTime;
           if (carillon.feedbackTimer > 0) {
@@ -3002,6 +3076,7 @@
             bell.activated = false;
           }
           carillon.activeNotes = [];
+          carillon.sequenceNotes = [];
           carillon.feedback = carillon.puzzleIndex < carillon.puzzles.length
             ? "ready"
             : "complete";
@@ -3035,9 +3110,13 @@
           bell.activated = false;
         }
         carillon.activeNotes = [];
+        carillon.sequenceNotes = [];
         carillon.feedback = "timeout";
         carillon.feedbackTimer = 1.6;
-        showHudMessage("CHORD TIMED OUT · BELLS CLEARED", "warning");
+        showHudMessage(
+          puzzle && puzzle.sequence ? "SEQUENCE TIMED OUT · BELLS CLEARED" : "CHORD TIMED OUT · BELLS CLEARED",
+          "warning"
+        );
         updateChordStatus();
       }
 
@@ -3074,12 +3153,25 @@
           return;
         }
 
-        if (state.carillon.feedback === "correct" || state.carillon.feedback === "timeout") {
+        const carillon = state.carillon;
+        const puzzle = carillon.puzzles[carillon.puzzleIndex];
+        if (!puzzle || carillon.feedback === "correct" || carillon.feedback === "timeout" ||
+            (carillon.feedback === "incorrect" && puzzle && puzzle.sequence)) {
           return;
         }
 
         const bell = target.item;
         bell.activated = !bell.activated;
+        if (puzzle && puzzle.sequence) {
+          if (bell.activated) {
+            carillon.sequenceNotes.push(bell.note);
+          } else {
+            const sequenceIndex = carillon.sequenceNotes.lastIndexOf(bell.note);
+            if (sequenceIndex !== -1) {
+              carillon.sequenceNotes.splice(sequenceIndex, 1);
+            }
+          }
+        }
         bell.pulse = 1;
         bell.vibration = bell.activated ? 1 : 0.45;
         if (bell.activated) {
@@ -3284,7 +3376,7 @@
         updateGameHUD();
         updateMenuControls();
         showHudMessage(
-          state.progress.notice || "CARILLON READY · PLAY THE TARGET HARMONY",
+          state.progress.notice || "CARILLON READY · FOLLOW THE TARGET NOTES",
           state.progress.notice ? "warning" : "info"
         );
         const toggleMute = () => {
