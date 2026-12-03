@@ -137,6 +137,7 @@
       const hudTimerFill = document.getElementById("hud-timer-fill");
       const hudNoteChips = Array.from(document.querySelectorAll(".hud-note-chip"));
       const hudGate = document.getElementById("hud-gate");
+      const hudMosaicCount = document.getElementById("hud-mosaic-count");
       const hudPlasterItems = Array.from(document.querySelectorAll(".hud-plaster-item")).map((element) => ({
         element,
         mosaicId: element.dataset.mosaicId,
@@ -258,9 +259,14 @@
           animationTime: 0
         },
         mosaics: [
-          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.4, progress: 0, transition: 0 } },
-          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 2, dryingDuration: 3.2, progress: 0, transition: 0 } },
-          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.1, dryingDuration: 2.8, progress: 0, transition: 0 } }
+          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.4, progress: 0, transition: 0 } },
+          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 2, dryingDuration: 3.2, progress: 0, transition: 0 } },
+          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.1, dryingDuration: 2.8, progress: 0, transition: 0 } },
+          { id: "lily-diamond", x: 96, y: 352, width: 48, height: 72, pattern: "diamond-grid", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.3, dryingDuration: 2.6, progress: 0, transition: 0 } },
+          { id: "fourfold-blossom", x: 160, y: 352, width: 48, height: 72, pattern: "quatrefoil", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.6, dryingDuration: 2.5, progress: 0, transition: 0 } },
+          { id: "pilgrims-maze", x: 96, y: 252, width: 48, height: 72, pattern: "labyrinth", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.2, dryingDuration: 2.7, progress: 0, transition: 0 } },
+          { id: "eightfold-star", x: 160, y: 252, width: 48, height: 72, pattern: "eight-point-star", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.5, dryingDuration: 2.3, progress: 0, transition: 0 } },
+          { id: "woven-crown", x: 240, y: 252, width: 48, height: 72, pattern: "interlace", radius: 112, activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.9, progress: 0, transition: 0 } }
         ],
         plaster: {
           status: "Lime plaster is wet. Interact with a panel to begin curing."
@@ -1708,6 +1714,8 @@
           hudGate.dataset.state = gateState;
         }
         setHudText(hudGate, state.gate.unlocked ? "Passage open" : state.gate.opening ? "Resonating" : "Sealed");
+        const activatedMosaics = state.mosaics.filter((mosaic) => mosaic.activated).length;
+        setHudText(hudMosaicCount, `${activatedMosaics} / ${state.mosaics.length}`);
 
         for (const readout of hudPlasterItems) {
           const item = readout.element;
@@ -1908,7 +1916,7 @@
             ? 0.08 + (0.5 + Math.sin(time * 5 + centerX) * 0.5) * 0.06
             : plasterSurface.stage === "wet" ? 0.045 : 0.04;
           const haloAlpha = mosaic.activated
-            ? 0.3 + mosaic.pulse * 0.16
+            ? 0.27 + (0.5 + Math.sin(time * 3.2 + centerX * 0.04) * 0.5) * 0.12 + mosaic.pulse * 0.16
             : curingGlow + plasterSurface.transition * 0.16;
           const halo = context.createRadialGradient(centerX, centerY, 5, centerX, centerY, 72);
           halo.addColorStop(0, `rgba(${mosaic.activated ? "94, 242, 205" : plasterGlow}, ${haloAlpha})`);
@@ -1979,7 +1987,7 @@
             context.beginPath();
             context.arc(centerX, centerY, 6, 0, Math.PI * 2);
             context.fill();
-          } else {
+          } else if (mosaic.pattern === "chevron") {
             for (let row = 0; row < 5; row += 1) {
               const y = mosaic.y + 13 + row * 10;
               context.fillStyle = colors[row % colors.length];
@@ -1994,6 +2002,106 @@
               context.lineWidth = 1;
               context.stroke();
             }
+          }
+
+          if (mosaic.pattern === "diamond-grid") {
+            for (let row = -1; row <= 1; row += 1) {
+              for (let column = -1; column <= 1; column += 1) {
+                const diamondX = centerX + column * 10;
+                const diamondY = centerY + row * 12;
+                context.fillStyle = colors[(row + column + 6) % colors.length];
+                context.beginPath();
+                context.moveTo(diamondX, diamondY - 5);
+                context.lineTo(diamondX + 5, diamondY);
+                context.lineTo(diamondX, diamondY + 5);
+                context.lineTo(diamondX - 5, diamondY);
+                context.closePath();
+                context.fill();
+                context.strokeStyle = "rgba(246, 221, 170, 0.72)";
+                context.lineWidth = 1;
+                context.stroke();
+              }
+            }
+          } else if (mosaic.pattern === "quatrefoil") {
+            for (let petal = 0; petal < 4; petal += 1) {
+              context.save();
+              context.translate(centerX, centerY);
+              context.rotate((petal * Math.PI) / 2);
+              context.fillStyle = colors[petal % colors.length];
+              context.beginPath();
+              context.ellipse(0, -9, 7, 12, 0, 0, Math.PI * 2);
+              context.fill();
+              context.strokeStyle = "rgba(246, 221, 170, 0.8)";
+              context.lineWidth = 1;
+              context.stroke();
+              context.restore();
+            }
+            context.fillStyle = mosaic.activated ? "#fff0a8" : "#dec27c";
+            context.beginPath();
+            context.arc(centerX, centerY, 5, 0, Math.PI * 2);
+            context.fill();
+          } else if (mosaic.pattern === "labyrinth") {
+            context.strokeStyle = colors[0];
+            context.lineWidth = 3;
+            for (let ring = 0; ring < 3; ring += 1) {
+              const inset = 3 + ring * 5;
+              context.strokeRect(
+                centerX - 17 + inset,
+                centerY - 22 + inset,
+                34 - inset * 2,
+                44 - inset * 2
+              );
+            }
+            context.strokeStyle = colors[2];
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(centerX - 17, centerY);
+            context.lineTo(centerX - 8, centerY);
+            context.lineTo(centerX - 8, centerY + 10);
+            context.lineTo(centerX + 8, centerY + 10);
+            context.lineTo(centerX + 8, centerY - 10);
+            context.lineTo(centerX - 1, centerY - 10);
+            context.stroke();
+          } else if (mosaic.pattern === "eight-point-star") {
+            context.fillStyle = colors[1];
+            context.strokeStyle = "rgba(246, 221, 170, 0.82)";
+            context.lineWidth = 1;
+            context.beginPath();
+            for (let point = 0; point < 16; point += 1) {
+              const angle = -Math.PI / 2 + (point * Math.PI) / 8;
+              const radius = point % 2 === 0 ? 21 : 9;
+              const pointX = centerX + Math.cos(angle) * radius;
+              const pointY = centerY + Math.sin(angle) * radius;
+              if (point === 0) {
+                context.moveTo(pointX, pointY);
+              } else {
+                context.lineTo(pointX, pointY);
+              }
+            }
+            context.closePath();
+            context.fill();
+            context.stroke();
+            context.fillStyle = colors[3];
+            context.beginPath();
+            context.arc(centerX, centerY, 5, 0, Math.PI * 2);
+            context.fill();
+          } else if (mosaic.pattern === "interlace") {
+            context.strokeStyle = colors[2];
+            context.lineWidth = 4;
+            for (let loop = 0; loop < 3; loop += 1) {
+              context.beginPath();
+              context.ellipse(centerX + (loop - 1) * 9, centerY, 10, 17, 0, 0, Math.PI * 2);
+              context.stroke();
+            }
+            context.strokeStyle = colors[0];
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(centerX - 20, centerY);
+            context.lineTo(centerX, centerY - 22);
+            context.lineTo(centerX + 20, centerY);
+            context.lineTo(centerX, centerY + 22);
+            context.closePath();
+            context.stroke();
           }
           context.restore();
 

@@ -294,11 +294,20 @@
 
     .hud-secondary {
       display: grid;
-      grid-template-columns: 0.85fr 2fr 0.9fr;
+      grid-template-columns: 0.85fr 0.7fr 2fr 0.9fr;
       align-items: center;
       gap: clamp(5px, 1.1cqi, 12px);
       min-height: clamp(27px, 3.6cqi, 36px);
       border-top: 1px solid rgba(210, 169, 104, 0.26);
+    }
+
+    .hud-mosaic-count {
+      color: #a5edc7;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(8px, 1.1cqi, 11px);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 8px rgba(142, 216, 178, 0.32);
+      white-space: nowrap;
     }
 
     .hud-secondary .hud-label {
