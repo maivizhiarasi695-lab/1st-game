@@ -68,7 +68,8 @@
         [[510, 439, 136], [382, 363, 116], [558, 283, 126], [376, 203, 118], [528, 123, 130]],
         [[526, 435, 122], [360, 355, 128], [578, 275, 112], [386, 195, 112], [520, 115, 136]],
         [[506, 443, 140], [378, 363, 120], [566, 275, 126], [362, 203, 132], [542, 119, 120]],
-        [[524, 439, 126], [366, 355, 126], [574, 283, 116], [382, 195, 118], [526, 115, 134]]
+        [[524, 439, 126], [366, 355, 126], [574, 283, 116], [382, 195, 118], [526, 115, 134]],
+        [[478, 439, 142], [340, 359, 136], [500, 279, 138], [352, 199, 136], [500, 119, 148]]
       ];
       const BELL_CONNECTIONS = [
         { from: "bell-c4", to: "bell-d4" },
@@ -85,7 +86,7 @@
       const STAGE_DEFINITIONS = [
         { id: 1, title: "First Resonance", description: "A two-note opening harmony with wide scaffold landings.", puzzles: ["openFifth"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9, plasterRequired: 0, connectionCount: 4, platformScale: 1, platformSpread: 1 },
         { id: 2, title: "Blueflower Echo", description: "A second interval, three unstable stones, and one cured mosaic.", puzzles: ["dFifth"], layout: 1, tiles: [272, 400, 800], tileWarning: 2, tileRecovery: 3, chordSeconds: 42, plasterScale: 0.95, plasterRequired: 1, connectionCount: 4, platformScale: 0.99, platformSpread: 1 },
-        { id: 3, title: "Timber Interval", description: "A third dyad, four floor hazards, and one plaster seal.", puzzles: ["eGPair"], layout: 2, tiles: [128, 336, 736, 800], tileWarning: 1.95, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 0.99 },
+        { id: 3, title: "The Shattered Scaffolding", description: "Climb fractured stonework and timber braces, then sound the E-G interval to open the sealed gate.", puzzles: ["eGPair"], layout: 5, tiles: [128, 336, 736, 800], tileWarning: 2, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 1 },
         { id: 4, title: "First Triad", description: "A first three-note chord over four hazards; cure one panel to open the gate.", puzzles: ["cMajor"], layout: 3, tiles: [128, 304, 736, 800], tileWarning: 1.9, tileRecovery: 2.9, chordSeconds: 38, plasterScale: 1.1, plasterRequired: 1, connectionCount: 5, platformScale: 0.97, platformSpread: 0.98 },
         { id: 5, title: "Minor Chord Trial", description: "Resolve a minor triad and cure two mosaics across four unstable stones.", puzzles: ["aMinor"], layout: 4, tiles: [128, 272, 400, 800], tileWarning: 1.85, tileRecovery: 2.8, chordSeconds: 37, plasterScale: 1.15, plasterRequired: 2, connectionCount: 6, platformScale: 0.96, platformSpread: 0.97 },
         { id: 6, title: "Twin Tones", description: "Two triads, five floor hazards, and two plaster seals.", puzzles: ["dSuspended", "cMajor"], layout: 0, tiles: [128, 272, 400, 736, 800], tileWarning: 1.8, tileRecovery: 2.8, chordSeconds: 36, plasterScale: 1.2, plasterRequired: 2, connectionCount: 6, platformScale: 0.95, platformSpread: 0.96 },
@@ -921,6 +922,11 @@
       }
 
       function drawCoursePlatforms(targetContext = context) {
+        if (state.stage.number === 3) {
+          drawShatteredPlatforms(targetContext);
+          return;
+        }
+
         for (const platform of state.environment.coursePlatforms) {
           const wood = targetContext.createLinearGradient(0, platform.y, 0, platform.y + platform.height);
           wood.addColorStop(0, "#c18a4d");
@@ -964,6 +970,84 @@
           targetContext.lineTo(platform.x + platform.width - 13, platform.y + platform.height + 8);
           targetContext.closePath();
           targetContext.fill();
+        }
+      }
+
+      function drawShatteredPlatforms(targetContext) {
+        for (const [index, platform] of state.environment.coursePlatforms.entries()) {
+          const x = Math.round(platform.x);
+          const y = Math.round(platform.y);
+          const width = Math.round(platform.width);
+          const braceHeight = index % 2 === 0 ? 28 : 18;
+
+          targetContext.fillStyle = "rgba(22, 14, 9, 0.55)";
+          targetContext.fillRect(x + 5, y + 11, width - 2, 8);
+
+          if (index % 2 === 0) {
+            targetContext.fillStyle = "#38251a";
+            targetContext.fillRect(x + 12, y + 9, 9, braceHeight);
+            targetContext.fillRect(x + width - 21, y + 9, 9, braceHeight);
+            targetContext.fillRect(x + 15, y + 16, width - 30, 7);
+            targetContext.fillStyle = "#a36e3c";
+            targetContext.fillRect(x + 14, y + 10, 4, braceHeight - 2);
+            targetContext.fillRect(x + width - 19, y + 10, 4, braceHeight - 2);
+            targetContext.fillRect(x + 18, y + 17, width - 36, 3);
+            targetContext.fillStyle = "#d1a263";
+            targetContext.fillRect(x + 16, y + 12, 2, 2);
+            targetContext.fillRect(x + width - 18, y + 12, 2, 2);
+          } else {
+            targetContext.fillStyle = "#3e291b";
+            targetContext.fillRect(x + 8, y + 9, width - 16, 6);
+            targetContext.fillStyle = "#98643a";
+            targetContext.fillRect(x + 10, y + 10, width - 20, 3);
+            targetContext.fillStyle = "#c18a4d";
+            targetContext.fillRect(x + 16, y + 14, 3, 10);
+            targetContext.fillRect(x + width - 19, y + 14, 3, 10);
+          }
+
+          targetContext.fillStyle = "#40372e";
+          targetContext.fillRect(x + 3, y + 4, width - 6, 9);
+          targetContext.fillStyle = "#81715c";
+          targetContext.fillRect(x + 6, y + 1, width - 12, 8);
+          targetContext.fillStyle = "#9c896d";
+          targetContext.fillRect(x + 11, y, Math.max(12, Math.floor(width * 0.3)), 4);
+          targetContext.fillRect(x + Math.floor(width * 0.58), y, Math.max(14, Math.floor(width * 0.27)), 3);
+
+          const chipX = x + Math.floor(width * 0.43);
+          targetContext.fillStyle = "#514638";
+          targetContext.fillRect(chipX, y + 1, 7, 4);
+          targetContext.fillRect(chipX + 5, y + 1, 5, 2);
+          targetContext.fillStyle = "#a28e70";
+          targetContext.fillRect(chipX + 1, y + 1, 3, 2);
+
+          targetContext.fillStyle = "#b39d7b";
+          targetContext.fillRect(x + 8, y + 2, 3, 2);
+          targetContext.fillRect(x + Math.floor(width * 0.34), y + 5, 5, 2);
+          targetContext.fillRect(x + Math.floor(width * 0.73), y + 4, 4, 2);
+          targetContext.fillStyle = "#5f5345";
+          targetContext.fillRect(x + 6, y + 9, 8, 3);
+          targetContext.fillRect(x + width - 17, y + 8, 11, 4);
+
+          targetContext.strokeStyle = "#302a23";
+          targetContext.lineWidth = 2;
+          targetContext.beginPath();
+          targetContext.moveTo(x + Math.floor(width * 0.28), y + 2);
+          targetContext.lineTo(x + Math.floor(width * 0.34), y + 6);
+          targetContext.lineTo(x + Math.floor(width * 0.31), y + 10);
+          targetContext.moveTo(x + Math.floor(width * 0.72), y + 3);
+          targetContext.lineTo(x + Math.floor(width * 0.68), y + 6);
+          targetContext.lineTo(x + Math.floor(width * 0.75), y + 9);
+          targetContext.stroke();
+
+          for (const rubbleOffset of [18, Math.floor(width * 0.48), width - 28]) {
+            const rubbleX = x + rubbleOffset;
+            targetContext.fillStyle = "#645746";
+            targetContext.fillRect(rubbleX, y + 14, 7, 4);
+            targetContext.fillStyle = "#a18d6f";
+            targetContext.fillRect(rubbleX + 2, y + 12, 4, 3);
+            targetContext.fillStyle = "#42382d";
+            targetContext.fillRect(rubbleX + 1, y + 18, 8, 2);
+          }
         }
       }
 
