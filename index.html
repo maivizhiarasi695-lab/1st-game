@@ -180,7 +180,7 @@
         id="game-canvas"
         width="960"
         height="600"
-        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby mosaics."
+        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics."
         role="img"
       >
         Your browser does not support HTML canvas.
@@ -189,7 +189,7 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
-      <span class="game-hint">TILES: 2s TO CRUMBLE &middot; E MOSAICS</span>
+      <span class="game-hint">TILES: 2s TO CRUMBLE &middot; E BELLS / MOSAICS</span>
       <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
@@ -237,6 +237,24 @@
           { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", activated: false, pulse: 0 },
           { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", activated: false, pulse: 0 }
         ],
+        carillon: {
+          activeNotes: [],
+          bells: [
+            { id: "bell-c4", note: "C4", frequency: 261.63, x: 335, y: 300, scale: 0.72, radius: 112, accent: "#8fe3d2", activated: false, pulse: 0 },
+            { id: "bell-d4", note: "D4", frequency: 293.66, x: 405, y: 282, scale: 0.72, radius: 112, accent: "#f0d07d", activated: false, pulse: 0 },
+            { id: "bell-e4", note: "E4", frequency: 329.63, x: 480, y: 268, scale: 0.72, radius: 112, accent: "#f3a47d", activated: false, pulse: 0 },
+            { id: "bell-g4", note: "G4", frequency: 392, x: 555, y: 282, scale: 0.72, radius: 112, accent: "#a9c5ef", activated: false, pulse: 0 },
+            { id: "bell-a4", note: "A4", frequency: 440, x: 625, y: 300, scale: 0.72, radius: 112, accent: "#d4a9e8", activated: false, pulse: 0 }
+          ],
+          connections: [
+            { from: "bell-c4", to: "bell-d4" },
+            { from: "bell-d4", to: "bell-e4" },
+            { from: "bell-e4", to: "bell-g4" },
+            { from: "bell-g4", to: "bell-a4" },
+            { from: "bell-c4", to: "bell-e4" },
+            { from: "bell-e4", to: "bell-a4" }
+          ]
+        },
         environment: {
           groundY: GROUND_Y,
           particles: [],
@@ -244,8 +262,6 @@
           coursePlatforms: [],
           unstableTiles: [],
           interactives: [
-            { id: "west-bell", type: "interactive", x: 382, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
-            { id: "east-bell", type: "interactive", x: 554, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
             { id: "reliquary", type: "interactive", x: 304, y: 461, width: 32, height: 44, activated: false, overlapping: false, pulse: 0 }
           ]
         }
@@ -749,24 +765,45 @@
         }
       }
 
+      function drawCarillonConnections() {
+        const bells = state.carillon.bells;
+        context.save();
+        for (const connection of state.carillon.connections) {
+          const from = bells.find((bell) => bell.id === connection.from);
+          const to = bells.find((bell) => bell.id === connection.to);
+          const resonating = from.activated || to.activated || from.pulse > 0 || to.pulse > 0;
+          context.strokeStyle = resonating
+            ? "rgba(134, 244, 216, 0.72)"
+            : "rgba(244, 217, 168, 0.24)";
+          context.lineWidth = resonating ? 2 : 1;
+          context.beginPath();
+          context.moveTo(from.x, from.y - 18);
+          context.quadraticCurveTo(
+            (from.x + to.x) / 2,
+            Math.min(from.y, to.y) - 42,
+            to.x,
+            to.y - 18
+          );
+          context.stroke();
+        }
+        context.restore();
+      }
+
       function drawBells(time) {
-        const bells = [
-          { id: "west-bell", x: 394, y: 284, scale: 0.78 },
-          { id: "east-bell", x: 566, y: 284, scale: 0.78 }
-        ];
-        for (const bell of bells) {
-          const interactive = state.environment.interactives.find((object) => object.id === bell.id);
-          if (interactive.pulse > 0) {
-            const glow = context.createRadialGradient(bell.x, bell.y - 5, 2, bell.x, bell.y - 5, 40);
-            glow.addColorStop(0, `rgba(255, 224, 153, ${interactive.pulse * 0.52})`);
+        const nearbyTarget = findNearestInteractionTarget();
+        for (const bell of state.carillon.bells) {
+          const glowStrength = (bell.activated ? 0.3 : 0) + bell.pulse * 0.42;
+          if (glowStrength > 0) {
+            const glow = context.createRadialGradient(bell.x, bell.y - 5, 2, bell.x, bell.y - 5, 48);
+            glow.addColorStop(0, `rgba(255, 234, 173, ${glowStrength})`);
             glow.addColorStop(1, "rgba(255, 224, 153, 0)");
             context.fillStyle = glow;
-            context.fillRect(bell.x - 42, bell.y - 48, 84, 84);
+            context.fillRect(bell.x - 50, bell.y - 55, 100, 100);
           }
 
           context.save();
           context.translate(bell.x, bell.y);
-          context.rotate(Math.sin(time * 20) * interactive.pulse * 0.09);
+          context.rotate(Math.sin(time * 20 + bell.x) * bell.pulse * 0.12);
           context.scale(bell.scale, bell.scale);
 
           context.strokeStyle = "#4c3824";
@@ -776,7 +813,7 @@
           context.lineTo(0, -36);
           context.stroke();
 
-          context.strokeStyle = "#d7b772";
+          context.strokeStyle = bell.activated ? bell.accent : "#d7b772";
           context.lineWidth = 5;
           context.beginPath();
           context.moveTo(-14, -38);
@@ -785,8 +822,8 @@
 
           const brass = context.createLinearGradient(-24, 0, 24, 0);
           brass.addColorStop(0, "#795323");
-          brass.addColorStop(0.28, "#e7c56e");
-          brass.addColorStop(0.62, "#fff0a8");
+          brass.addColorStop(0.28, bell.activated ? bell.accent : "#e7c56e");
+          brass.addColorStop(0.62, bell.activated ? "#fff6cf" : "#fff0a8");
           brass.addColorStop(1, "#805a27");
           context.fillStyle = brass;
           context.beginPath();
@@ -808,7 +845,39 @@
           context.ellipse(Math.sin(time * 1.4 + bell.x) * 2, 12, 4, 7, 0, 0, Math.PI * 2);
           context.fill();
           context.restore();
+
+          context.font = "bold 10px 'Segoe UI', Arial, sans-serif";
+          context.textAlign = "center";
+          context.lineWidth = 3;
+          context.strokeStyle = "rgba(35, 27, 20, 0.9)";
+          context.strokeText(bell.note, bell.x, bell.y - 61);
+          context.fillStyle = bell.activated ? bell.accent : "#f0dfc0";
+          context.fillText(bell.note, bell.x, bell.y - 61);
+          context.textAlign = "start";
+
+          if (nearbyTarget && nearbyTarget.kind === "bell" && nearbyTarget.item === bell) {
+            context.fillStyle = "rgba(31, 24, 18, 0.88)";
+            context.beginPath();
+            context.roundRect(bell.x - 10, bell.y - 81, 20, 14, 4);
+            context.fill();
+            context.fillStyle = "#ffe5aa";
+            context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
+            context.textAlign = "center";
+            context.fillText("E", bell.x, bell.y - 71);
+            context.textAlign = "start";
+          }
         }
+      }
+
+      function drawCarillonReadout() {
+        const notes = state.carillon.activeNotes.length > 0
+          ? state.carillon.activeNotes.join(" · ")
+          : "—";
+        context.fillStyle = "rgba(31, 24, 18, 0.7)";
+        context.fillRect(22, 50, 205, 20);
+        context.fillStyle = "#ead9b5";
+        context.font = "10px 'Segoe UI', Arial, sans-serif";
+        context.fillText(`CARILLON  ·  ${notes}`, 30, 64);
       }
 
       function drawReliquary(time) {
@@ -840,26 +909,31 @@
         context.stroke();
       }
 
-      function findNearestMosaic() {
+      function findNearestInteractionTarget() {
         const player = state.player;
         const playerY = player.y - player.height / 2;
         let nearest = null;
         let nearestDistance = Infinity;
 
-        for (const mosaic of state.mosaics) {
-          const dx = player.x - (mosaic.x + mosaic.width / 2);
-          const dy = playerY - (mosaic.y + mosaic.height / 2);
-          const distance = Math.hypot(dx, dy);
-          if (distance <= 112 && distance < nearestDistance) {
-            nearest = mosaic;
-            nearestDistance = distance;
+        for (const [kind, targets] of [["mosaic", state.mosaics], ["bell", state.carillon.bells]]) {
+          for (const item of targets) {
+            const centerX = kind === "bell" ? item.x : item.x + item.width / 2;
+            const centerY = kind === "bell" ? item.y : item.y + item.height / 2;
+            const dx = player.x - centerX;
+            const dy = playerY - centerY;
+            const distance = Math.hypot(dx, dy);
+            const radius = item.radius || 112;
+            if (distance <= radius && distance < nearestDistance) {
+              nearest = { kind, item };
+              nearestDistance = distance;
+            }
           }
         }
         return nearest;
       }
 
       function drawMosaicPanels(time) {
-        const nearbyMosaic = findNearestMosaic();
+        const nearbyTarget = findNearestInteractionTarget();
         for (const mosaic of state.mosaics) {
           const centerX = mosaic.x + mosaic.width / 2;
           const centerY = mosaic.y + mosaic.height / 2;
@@ -960,7 +1034,7 @@
           context.stroke();
           context.restore();
 
-          if (nearbyMosaic === mosaic) {
+          if (nearbyTarget && nearbyTarget.kind === "mosaic" && nearbyTarget.item === mosaic) {
             context.fillStyle = "rgba(31, 24, 18, 0.88)";
             context.beginPath();
             context.roundRect(centerX - 10, mosaic.y - 17, 20, 14, 4);
@@ -1364,6 +1438,16 @@
           context.strokeStyle = "#68dff5";
           context.strokeRect(object.x, object.y, object.width, object.height);
         }
+        for (const mosaic of state.mosaics) {
+          context.strokeStyle = "#68dff5";
+          context.strokeRect(mosaic.x, mosaic.y, mosaic.width, mosaic.height);
+        }
+        for (const bell of state.carillon.bells) {
+          context.strokeStyle = "#68dff5";
+          context.beginPath();
+          context.arc(bell.x, bell.y, bell.radius, 0, Math.PI * 2);
+          context.stroke();
+        }
 
         context.setLineDash([]);
         const playerBounds = getPlayerAABB(state.player);
@@ -1451,16 +1535,34 @@
         }
       }
 
-      function interactWithNearbyMosaic() {
+      function interactWithNearbyTarget() {
         if (!state.input.interactQueued) {
           return;
         }
         state.input.interactQueued = false;
 
-        const mosaic = findNearestMosaic();
-        if (mosaic) {
-          mosaic.activated = !mosaic.activated;
-          mosaic.pulse = 1;
+        const target = findNearestInteractionTarget();
+        if (!target) {
+          return;
+        }
+
+        if (target.kind === "mosaic") {
+          target.item.activated = !target.item.activated;
+          target.item.pulse = 1;
+          return;
+        }
+
+        const bell = target.item;
+        bell.activated = !bell.activated;
+        bell.pulse = 1;
+        if (bell.activated) {
+          for (const connection of state.carillon.connections) {
+            if (connection.from === bell.id || connection.to === bell.id) {
+              const connectedId = connection.from === bell.id ? connection.to : connection.from;
+              const connectedBell = state.carillon.bells.find((item) => item.id === connectedId);
+              connectedBell.pulse = Math.max(connectedBell.pulse, 0.6);
+            }
+          }
         }
       }
 
@@ -1495,7 +1597,13 @@
         for (const mosaic of state.mosaics) {
           mosaic.pulse = Math.max(0, mosaic.pulse - deltaTime * 1.8);
         }
-        interactWithNearbyMosaic();
+        for (const bell of state.carillon.bells) {
+          bell.pulse = Math.max(0, bell.pulse - deltaTime * 1.8);
+        }
+        interactWithNearbyTarget();
+        state.carillon.activeNotes = state.carillon.bells
+          .filter((bell) => bell.activated)
+          .map((bell) => bell.note);
         detectInteractiveCollisions();
 
         const nextAnimationState = !player.grounded
@@ -1511,9 +1619,11 @@
 
       function render() {
         drawBackground(state.elapsed);
+        drawCarillonReadout();
         drawDome(state.elapsed);
         drawArchitecture();
         drawMosaicPanels(state.elapsed);
+        drawCarillonConnections();
         drawBells(state.elapsed);
         drawScaffolding();
         drawCoursePlatforms();
