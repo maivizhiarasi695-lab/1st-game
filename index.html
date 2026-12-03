@@ -71,6 +71,7 @@
 
     .canvas-frame {
       position: relative;
+      container-type: inline-size;
       overflow: hidden;
       border: 1px solid rgba(210, 169, 104, 0.42);
       border-radius: 8px;
@@ -79,6 +80,360 @@
         0 0 0 1px rgba(11, 18, 35, 0.8),
         0 20px 70px rgba(0, 0, 0, 0.5),
         0 0 45px rgba(206, 147, 70, 0.12);
+    }
+
+    .game-hud {
+      position: absolute;
+      z-index: 2;
+      top: clamp(5px, 1.2cqi, 12px);
+      right: clamp(5px, 1.4cqi, 14px);
+      left: clamp(5px, 1.4cqi, 14px);
+      padding: clamp(6px, 0.9cqi, 9px) clamp(7px, 1.25cqi, 13px) 5px;
+      overflow: hidden;
+      border: 1px solid rgba(222, 187, 120, 0.8);
+      border-radius: 5px;
+      background:
+        linear-gradient(105deg, rgba(35, 27, 21, 0.97), rgba(22, 31, 31, 0.95) 52%, rgba(35, 27, 21, 0.97));
+      box-shadow:
+        0 5px 16px rgba(0, 0, 0, 0.34),
+        inset 0 0 18px rgba(211, 171, 100, 0.08);
+      color: #ead9b5;
+      pointer-events: none;
+    }
+
+    .game-hud::before {
+      position: absolute;
+      z-index: 0;
+      inset: 3px;
+      border: 1px solid rgba(210, 169, 104, 0.25);
+      border-radius: 3px;
+      content: "";
+    }
+
+    .game-hud::after {
+      position: absolute;
+      z-index: 1;
+      top: -3px;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      border: 1px solid #e4c47f;
+      background: #493725;
+      content: "";
+    }
+
+    .hud-primary,
+    .hud-secondary,
+    .hud-message {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hud-primary {
+      display: grid;
+      grid-template-columns: 0.8fr 1.35fr 0.85fr 1.55fr;
+      align-items: center;
+      gap: clamp(4px, 0.9cqi, 11px);
+      min-height: clamp(34px, 4.8cqi, 48px);
+    }
+
+    .hud-block {
+      min-width: 0;
+    }
+
+    .hud-label {
+      display: block;
+      margin-bottom: 2px;
+      color: #d3b77f;
+      font-size: clamp(5px, 0.78cqi, 8px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      line-height: 1.1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .hud-score-value {
+      display: inline-block;
+      color: #fff0c7;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(14px, 2.45cqi, 24px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-shadow: 0 0 12px rgba(235, 197, 117, 0.32);
+    }
+
+    .hud-score-line {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(3px, 0.5cqi, 6px);
+    }
+
+    .hud-elapsed {
+      color: #aaa08c;
+      font-size: clamp(5px, 0.72cqi, 7px);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-puzzle-title {
+      display: block;
+      overflow: hidden;
+      color: #f3e5c7;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(8px, 1.2cqi, 12px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-target {
+      display: block;
+      margin-top: 2px;
+      color: #a9c5bf;
+      font-size: clamp(6px, 0.8cqi, 8px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .hud-pips {
+      display: flex;
+      gap: 3px;
+      margin-top: 3px;
+    }
+
+    .hud-pip {
+      width: clamp(8px, 1.05cqi, 11px);
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(215, 196, 159, 0.28);
+    }
+
+    .hud-pip.is-complete {
+      background: #8ed8b2;
+      box-shadow: 0 0 5px rgba(142, 216, 178, 0.6);
+    }
+
+    .hud-pip.is-current {
+      background: #e8c879;
+      box-shadow: 0 0 5px rgba(232, 200, 121, 0.65);
+    }
+
+    .hud-timer {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(13px, 2.1cqi, 21px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: #f4d991;
+    }
+
+    .hud-timer[data-urgent="true"] {
+      color: #ff9a79;
+      text-shadow: 0 0 10px rgba(255, 104, 78, 0.55);
+      animation: timer-pulse 0.9s ease-in-out infinite alternate;
+    }
+
+    .hud-meter,
+    .hud-plaster-meter {
+      height: 3px;
+      overflow: hidden;
+      border-radius: 3px;
+      background: rgba(236, 220, 184, 0.2);
+    }
+
+    .hud-meter {
+      margin-top: 4px;
+    }
+
+    .hud-meter-fill,
+    .hud-plaster-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform: scaleX(1);
+      transform-origin: left center;
+      transition: transform 0.15s linear, background-color 0.2s ease;
+      background: linear-gradient(90deg, #d5b66e, #f1dfaa);
+    }
+
+    .hud-timer[data-urgent="true"] .hud-meter-fill {
+      background: linear-gradient(90deg, #df715c, #ffb184);
+    }
+
+    .hud-notes {
+      display: flex;
+      align-items: center;
+      gap: clamp(2px, 0.45cqi, 5px);
+      min-width: 0;
+    }
+
+    .hud-note-chip {
+      display: inline-grid;
+      min-width: clamp(13px, 2.8cqi, 28px);
+      height: clamp(15px, 1.9cqi, 19px);
+      place-items: center;
+      border: 1px solid rgba(205, 190, 160, 0.36);
+      border-radius: 3px;
+      background: rgba(7, 13, 17, 0.45);
+      color: #9c9b8c;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(6px, 0.82cqi, 8px);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .hud-note-chip.is-active {
+      border-color: #9de5cf;
+      background: rgba(82, 166, 139, 0.2);
+      color: #cbffe9;
+      box-shadow: inset 0 0 8px rgba(101, 230, 190, 0.16), 0 0 7px rgba(101, 230, 190, 0.22);
+    }
+
+    .hud-secondary {
+      display: grid;
+      grid-template-columns: 0.85fr 2fr 0.9fr;
+      align-items: center;
+      gap: clamp(5px, 1.1cqi, 12px);
+      min-height: clamp(27px, 3.6cqi, 36px);
+      border-top: 1px solid rgba(210, 169, 104, 0.26);
+    }
+
+    .hud-secondary .hud-label {
+      margin-bottom: 3px;
+    }
+
+    .hud-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #e2d5b9;
+      font-size: clamp(6px, 0.9cqi, 9px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .hud-state::before {
+      width: clamp(4px, 0.62cqi, 6px);
+      height: clamp(4px, 0.62cqi, 6px);
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #daa95e;
+      box-shadow: 0 0 6px currentColor;
+      content: "";
+    }
+
+    .hud-state[data-state="opening"]::before,
+    .hud-state[data-state="setting"]::before,
+    .hud-state[data-state="drying"]::before {
+      background: #edbd6c;
+      animation: status-glow 1.2s ease-in-out infinite alternate;
+    }
+
+    .hud-state[data-state="unlocked"]::before,
+    .hud-state[data-state="dry"]::before {
+      background: #8ed8b2;
+    }
+
+    .hud-state[data-state="wet"]::before,
+    .hud-state[data-state="locked"]::before {
+      background: #e2a36f;
+    }
+
+    .hud-plaster-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(4px, 0.75cqi, 8px);
+    }
+
+    .hud-plaster-item {
+      min-width: 0;
+    }
+
+    .hud-plaster-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 3px;
+      margin-bottom: 2px;
+      color: #bfb29a;
+      font-size: clamp(5px, 0.72cqi, 7px);
+      line-height: 1.1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .hud-plaster-value {
+      color: #e4c987;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-plaster-item[data-stage="dry"] .hud-plaster-value {
+      color: #9de2b5;
+    }
+
+    .hud-plaster-item[data-stage="setting"] .hud-plaster-value,
+    .hud-plaster-item[data-stage="drying"] .hud-plaster-value {
+      color: #f3c477;
+    }
+
+    .hud-plaster-item[data-stage="wet"] .hud-plaster-value {
+      color: #e4a77b;
+    }
+
+    .hud-plaster-meter {
+      height: 2px;
+    }
+
+    .hud-plaster-fill {
+      background: linear-gradient(90deg, #8db9aa, #d8c187);
+    }
+
+    .hud-player-position {
+      color: #f0dfc0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(7px, 1.05cqi, 10px);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-message {
+      min-height: clamp(14px, 1.8cqi, 19px);
+      padding-top: 3px;
+      overflow: hidden;
+      border-top: 1px solid rgba(210, 169, 104, 0.18);
+      color: #d9c9a7;
+      font-size: clamp(6px, 0.82cqi, 8px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      text-align: center;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .hud-message[data-tone="success"] {
+      color: #a5edc7;
+    }
+
+    .hud-message[data-tone="warning"] {
+      color: #ffab8b;
+    }
+
+    @keyframes timer-pulse {
+      from { opacity: 0.76; }
+      to { opacity: 1; }
+    }
+
+    @keyframes status-glow {
+      from { box-shadow: 0 0 2px currentColor; }
+      to { box-shadow: 0 0 8px currentColor; }
     }
 
     canvas {
@@ -211,6 +566,35 @@
         flex-direction: column;
         gap: 8px;
       }
+
+      .hud-score-value {
+        font-size: clamp(10px, 2.45cqi, 24px);
+      }
+
+      .hud-score-line {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .hud-note-chip {
+        height: clamp(12px, 1.9cqi, 19px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hud-timer[data-urgent="true"],
+      .hud-state[data-state="opening"]::before,
+      .hud-state[data-state="setting"]::before,
+      .hud-state[data-state="drying"]::before {
+        animation: none;
+      }
+
+      .hud-note-chip,
+      .hud-meter-fill,
+      .hud-plaster-fill {
+        transition: none;
+      }
     }
   </style>
 </head>
@@ -234,6 +618,68 @@
       >
         Your browser does not support HTML canvas.
       </canvas>
+      <section class="game-hud" id="game-hud" aria-label="Current game status">
+        <div class="hud-primary">
+          <div class="hud-block">
+            <span class="hud-label">Score</span>
+            <span class="hud-score-line">
+              <strong class="hud-score-value" id="hud-score">000000</strong>
+              <span class="hud-elapsed">Time <span id="hud-elapsed">00:00</span></span>
+            </span>
+          </div>
+          <div class="hud-block" aria-label="Puzzle progress">
+            <span class="hud-label">Puzzle <span id="hud-progress-count">01 / 03</span></span>
+            <strong class="hud-puzzle-title" id="hud-puzzle-title">C Major</strong>
+            <span class="hud-target" id="hud-target">C4 + E4 + G4</span>
+            <span class="hud-pips" aria-hidden="true">
+              <span class="hud-pip"></span><span class="hud-pip"></span><span class="hud-pip"></span>
+            </span>
+          </div>
+          <div class="hud-block">
+            <span class="hud-label">Chord timer</span>
+            <strong class="hud-timer" id="hud-timer">00:30</strong>
+            <span class="hud-meter"><span class="hud-meter-fill" id="hud-timer-fill"></span></span>
+          </div>
+          <div class="hud-block">
+            <span class="hud-label">Active notes</span>
+            <div class="hud-notes" id="hud-notes" aria-label="Played musical notes">
+              <span class="hud-note-chip" data-note="C4" aria-label="C4 inactive">C4</span>
+              <span class="hud-note-chip" data-note="D4" aria-label="D4 inactive">D4</span>
+              <span class="hud-note-chip" data-note="E4" aria-label="E4 inactive">E4</span>
+              <span class="hud-note-chip" data-note="G4" aria-label="G4 inactive">G4</span>
+              <span class="hud-note-chip" data-note="A4" aria-label="A4 inactive">A4</span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-secondary">
+          <div class="hud-block">
+            <span class="hud-label">Acoustic gate</span>
+            <span class="hud-state" id="hud-gate" data-state="locked">Sealed</span>
+          </div>
+          <div class="hud-block">
+            <span class="hud-label">Lime plaster</span>
+            <div class="hud-plaster-list">
+              <div class="hud-plaster-item" data-mosaic-id="solar-rosette">
+                <span class="hud-plaster-label">Rosette <span class="hud-plaster-value">Wet</span></span>
+                <span class="hud-plaster-meter"><span class="hud-plaster-fill"></span></span>
+              </div>
+              <div class="hud-plaster-item" data-mosaic-id="blue-flower">
+                <span class="hud-plaster-label">Flower <span class="hud-plaster-value">Wet</span></span>
+                <span class="hud-plaster-meter"><span class="hud-plaster-fill"></span></span>
+              </div>
+              <div class="hud-plaster-item" data-mosaic-id="pilgrim-chevron">
+                <span class="hud-plaster-label">Chevron <span class="hud-plaster-value">Wet</span></span>
+                <span class="hud-plaster-meter"><span class="hud-plaster-fill"></span></span>
+              </div>
+            </div>
+          </div>
+          <div class="hud-block">
+            <span class="hud-label">Pilgrim position</span>
+            <strong class="hud-player-position" id="hud-player-position">X 480  Y 505</strong>
+          </div>
+        </div>
+        <div class="hud-message" id="hud-message" data-tone="info" role="status" aria-live="polite" aria-atomic="true">Carillon ready · play the target harmony</div>
+      </section>
       <span class="sr-only" id="chord-status" aria-live="polite"></span>
       <span class="sr-only" id="plaster-status" aria-live="polite"></span>
     </div>
@@ -269,6 +715,24 @@
       const muteButton = document.getElementById("audio-mute");
       const volumeControl = document.getElementById("audio-volume");
       const audioStatus = document.getElementById("audio-status");
+      const hudScore = document.getElementById("hud-score");
+      const hudElapsed = document.getElementById("hud-elapsed");
+      const hudProgressCount = document.getElementById("hud-progress-count");
+      const hudPuzzleTitle = document.getElementById("hud-puzzle-title");
+      const hudTarget = document.getElementById("hud-target");
+      const hudPips = Array.from(document.querySelectorAll(".hud-pip"));
+      const hudTimer = document.getElementById("hud-timer");
+      const hudTimerFill = document.getElementById("hud-timer-fill");
+      const hudNoteChips = Array.from(document.querySelectorAll(".hud-note-chip"));
+      const hudGate = document.getElementById("hud-gate");
+      const hudPlasterItems = Array.from(document.querySelectorAll(".hud-plaster-item")).map((element) => ({
+        element,
+        mosaicId: element.dataset.mosaicId,
+        value: element.querySelector(".hud-plaster-value"),
+        fill: element.querySelector(".hud-plaster-fill")
+      }));
+      const hudPlayerPosition = document.getElementById("hud-player-position");
+      const hudMessage = document.getElementById("hud-message");
       let audioContext = null;
       let masterGain = null;
 
@@ -276,6 +740,7 @@
         lastFrame: 0,
         accumulator: 0,
         elapsed: 0,
+        score: 0,
         debugCollisions: false,
         audio: {
           muted: false,
@@ -1080,41 +1545,6 @@
         }
       }
 
-      function drawCarillonReadout() {
-        const carillon = state.carillon;
-        const puzzle = carillon.puzzles[carillon.puzzleIndex];
-        const selectedNotes = carillon.activeNotes.length > 0
-          ? carillon.activeNotes.join(" + ")
-          : "—";
-        const feedback = {
-          ready: { text: "ACTIVATE THE TARGET BELLS", color: "#d5c6a9" },
-          partial: { text: `IN PROGRESS · ${carillon.activeNotes.length}/${puzzle ? puzzle.notes.length : 0} NOTES`, color: "#e5d28f" },
-          incorrect: { text: "INCORRECT · CHANGE YOUR SELECTION", color: "#ff917d" },
-          correct: { text: "CORRECT · HARMONIC CHORD", color: "#8df0ce" },
-          timeout: { text: "TIME EXPIRED · TRY AGAIN", color: "#ff917d" },
-          complete: { text: "ALL CHORDS SOLVED", color: "#8df0ce" }
-        }[carillon.feedback];
-
-        context.fillStyle = "rgba(31, 24, 18, 0.82)";
-        context.fillRect(22, 48, 300, 70);
-        context.fillStyle = "#e8cb8f";
-        context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
-        context.fillText(
-          puzzle
-            ? `CHORD ${carillon.puzzleIndex + 1}/${carillon.puzzles.length} · ${puzzle.name.toUpperCase()}`
-            : "CARILLON · MASTERED",
-          30,
-          62
-        );
-        context.fillStyle = "#ead9b5";
-        context.font = "10px 'Segoe UI', Arial, sans-serif";
-        context.fillText(`TARGET  ${puzzle ? puzzle.notes.join(" + ") : "—"}`, 30, 79);
-        context.fillText(`PLAYED  ${selectedNotes}`, 30, 96);
-        context.fillStyle = feedback.color;
-        context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
-        context.fillText(feedback.text, 30, 111);
-      }
-
       function formatTime(seconds) {
         const totalSeconds = Math.floor(Math.max(0, seconds));
         const minutes = Math.floor(totalSeconds / 60);
@@ -1122,20 +1552,109 @@
         return `${String(minutes).padStart(2, "0")}:${remainder}`;
       }
 
-      function drawTimerHUD() {
+      function showHudMessage(message, tone = "info") {
+        hudMessage.textContent = message;
+        hudMessage.dataset.tone = tone;
+        if (typeof hudMessage.animate === "function" &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          for (const animation of hudMessage.getAnimations()) {
+            animation.cancel();
+          }
+          hudMessage.animate(
+            [
+              { opacity: 0, transform: "translateY(4px)" },
+              { opacity: 1, transform: "translateY(0)", offset: 0.14 },
+              { opacity: 1, transform: "translateY(0)", offset: 0.82 },
+              { opacity: 0, transform: "translateY(-2px)" }
+            ],
+            { duration: 3200, easing: "ease-out", fill: "forwards" }
+          );
+        }
+      }
+
+      function animateHudScore() {
+        if (typeof hudScore.animate === "function" &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          hudScore.animate(
+            [
+              { transform: "scale(1)", color: "#fff0c7" },
+              { transform: "scale(1.16)", color: "#a5edc7", offset: 0.45 },
+              { transform: "scale(1)", color: "#fff0c7" }
+            ],
+            { duration: 520, easing: "ease-out" }
+          );
+        }
+      }
+
+      function setHudText(element, text) {
+        if (element.textContent !== text) {
+          element.textContent = text;
+        }
+      }
+
+      function updateGameHUD() {
         const carillon = state.carillon;
-        const hasPuzzle = carillon.puzzleIndex < carillon.puzzles.length;
-        context.fillStyle = "rgba(31, 24, 18, 0.82)";
-        context.fillRect(WIDTH - 192, 48, 174, 42);
-        context.font = "bold 10px 'Segoe UI', Arial, sans-serif";
-        context.fillStyle = "#ead9b5";
-        context.fillText(`GAME  ${formatTime(state.elapsed)}`, WIDTH - 182, 64);
-        context.fillStyle = hasPuzzle && carillon.puzzleTimer <= 10 ? "#ff917d" : "#e5d28f";
-        context.fillText(
-          hasPuzzle ? `CHORD  ${formatTime(carillon.puzzleTimer)}` : "CHORD  COMPLETE",
-          WIDTH - 182,
-          81
-        );
+        const puzzle = carillon.puzzles[carillon.puzzleIndex];
+        const hasPuzzle = Boolean(puzzle);
+        const scoreText = String(state.score).padStart(6, "0");
+        const elapsedText = formatTime(state.elapsed);
+        setHudText(hudScore, scoreText);
+        setHudText(hudElapsed, elapsedText);
+
+        setHudText(hudProgressCount, hasPuzzle
+          ? `${String(carillon.puzzleIndex + 1).padStart(2, "0")} / ${String(carillon.puzzles.length).padStart(2, "0")}`
+          : `${String(carillon.puzzles.length).padStart(2, "0")} / ${String(carillon.puzzles.length).padStart(2, "0")}`);
+        setHudText(hudPuzzleTitle, puzzle ? puzzle.name : "All harmonies complete");
+        setHudText(hudTarget, puzzle ? puzzle.notes.join(" + ") : "Gate passage earned");
+        for (const [index, pip] of hudPips.entries()) {
+          pip.classList.toggle("is-complete", index < carillon.puzzleIndex);
+          pip.classList.toggle("is-current", hasPuzzle && index === carillon.puzzleIndex);
+        }
+
+        setHudText(hudTimer, hasPuzzle ? formatTime(carillon.puzzleTimer) : "--:--");
+        hudTimer.dataset.urgent = String(hasPuzzle && carillon.puzzleTimer <= 10);
+        hudTimerFill.style.transform = `scaleX(${hasPuzzle
+          ? Math.max(0, Math.min(1, carillon.puzzleTimer / carillon.puzzleDuration))
+          : 0})`;
+
+        for (const chip of hudNoteChips) {
+          const active = carillon.activeNotes.includes(chip.dataset.note);
+          chip.classList.toggle("is-active", active);
+          const label = `${chip.dataset.note} ${active ? "active" : "inactive"}`;
+          if (chip.getAttribute("aria-label") !== label) {
+            chip.setAttribute("aria-label", label);
+          }
+        }
+
+        const gateState = state.gate.unlocked ? "unlocked" : state.gate.opening ? "opening" : "locked";
+        if (hudGate.dataset.state !== gateState) {
+          hudGate.dataset.state = gateState;
+        }
+        setHudText(hudGate, state.gate.unlocked ? "Passage open" : state.gate.opening ? "Resonating" : "Sealed");
+
+        for (const readout of hudPlasterItems) {
+          const item = readout.element;
+          const mosaic = state.mosaics.find((candidate) => candidate.id === readout.mosaicId);
+          if (!mosaic) {
+            continue;
+          }
+
+          const plaster = mosaic.plaster;
+          const value = plaster.stage === "setting" || plaster.stage === "drying"
+            ? `${plaster.stage} ${plaster.timer.toFixed(1)}s`
+            : plaster.stage;
+          if (item.dataset.stage !== plaster.stage) {
+            item.dataset.stage = plaster.stage;
+          }
+          setHudText(readout.value, value);
+          readout.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, plaster.progress))})`;
+          const label = `${mosaic.id} plaster ${plaster.stage}${plaster.timer > 0 ? `, ${plaster.timer.toFixed(1)} seconds remaining` : ""}`;
+          if (item.getAttribute("aria-label") !== label) {
+            item.setAttribute("aria-label", label);
+          }
+        }
+
+        setHudText(hudPlayerPosition, `X ${Math.round(state.player.x)}  Y ${Math.round(state.player.y)}`);
       }
 
       function drawReliquary(time) {
@@ -1928,9 +2447,13 @@
         }
       }
 
-      function setPlasterStatus(message) {
+      function setPlasterStatus(message, announce = true) {
         state.plaster.status = message;
         plasterStatus.textContent = message;
+        if (announce) {
+          const tone = /locked|wet|setting/i.test(message) ? "warning" : "info";
+          showHudMessage(message, tone);
+        }
       }
 
       function beginPlasterSetting(mosaic) {
@@ -2001,6 +2524,7 @@
           gate.opening = false;
           gate.unlocked = true;
           gate.pulse = 1;
+          showHudMessage("GATE UNLOCKED · PASSAGE OPEN", "success");
           updateChordStatus();
         }
       }
@@ -2023,14 +2547,22 @@
         if (matchesTarget) {
           carillon.feedback = "correct";
           carillon.feedbackTimer = 1.6;
+          state.score += 100;
+          animateHudScore();
+          showHudMessage("HARMONY RESOLVED · +100 POINTS", "success");
           playPuzzleChord(puzzle.notes);
           beginGateOpening();
         } else if (selectedNotes.some((note) => !puzzle.notes.includes(note))) {
           carillon.feedback = "incorrect";
           carillon.feedbackTimer = 0;
+          showHudMessage("DISSONANCE · ADJUST THE PLAYED NOTES", "warning");
         } else {
           carillon.feedback = selectedNotes.length > 0 ? "partial" : "ready";
           carillon.feedbackTimer = 0;
+          showHudMessage(
+            selectedNotes.length > 0 ? `PLAYED · ${selectedNotes.join(" + ")}` : "PLAYED NOTES CLEARED",
+            "info"
+          );
         }
         updateChordStatus();
       }
@@ -2106,6 +2638,7 @@
         carillon.activeNotes = [];
         carillon.feedback = "timeout";
         carillon.feedbackTimer = 1.6;
+        showHudMessage("CHORD TIMED OUT · BELLS CLEARED", "warning");
         updateChordStatus();
       }
 
@@ -2226,7 +2759,6 @@
 
       function render() {
         drawBackground(state.elapsed);
-        drawCarillonReadout();
         drawDome(state.elapsed);
         drawArchitecture();
         drawMosaicPanels(state.elapsed);
@@ -2238,8 +2770,8 @@
         drawGate(state.elapsed);
         drawReliquary(state.elapsed);
         drawPlayer();
-        drawTimerHUD();
         drawCollisionDebug();
+        updateGameHUD();
       }
 
       function frame(timestamp) {
@@ -2282,9 +2814,11 @@
 
       function initializeGame() {
         createEnvironment();
-        setPlasterStatus(state.plaster.status);
+        setPlasterStatus(state.plaster.status, false);
         updateChordStatus();
         updateAudioControls();
+        updateGameHUD();
+        showHudMessage("CARILLON READY · PLAY THE TARGET HARMONY", "info");
         muteButton.addEventListener("click", () => {
           state.audio.muted = !state.audio.muted;
           if (!state.audio.muted) {
