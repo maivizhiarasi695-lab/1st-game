@@ -706,6 +706,39 @@
       const HEIGHT = 600;
       const GROUND_Y = 505;
       const FIXED_TIMESTEP = 1 / 60;
+      const MAX_VISUAL_PARTICLES = 192;
+      const PARTICLE_COLOR = Object.freeze({
+        DUST: 0,
+        LIME: 1,
+        GATE: 2,
+        C4: 3,
+        D4: 4,
+        E4: 5,
+        G4: 6,
+        A4: 7
+      });
+      const PARTICLE_PALETTE = [
+        "rgba(255, 222, 164, 0.72)",
+        "rgba(207, 235, 192, 0.82)",
+        "rgba(145, 255, 232, 0.9)",
+        "rgba(143, 227, 210, 0.9)",
+        "rgba(240, 208, 125, 0.9)",
+        "rgba(243, 164, 125, 0.9)",
+        "rgba(169, 197, 239, 0.9)",
+        "rgba(212, 169, 232, 0.9)"
+      ];
+      const PLASTER_GLOW_COLORS = Object.freeze({
+        wet: "121, 220, 224",
+        setting: "240, 202, 112",
+        drying: "232, 154, 94",
+        dry: "131, 223, 184"
+      });
+      const PLASTER_BAR_COLORS = Object.freeze({
+        wet: "#79dce0",
+        setting: "#f0ca70",
+        drying: "#e89a5e",
+        dry: "#83dfb8"
+      });
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
       const playerStatus = document.getElementById("player-state");
@@ -741,6 +774,21 @@
         accumulator: 0,
         elapsed: 0,
         score: 0,
+        effects: {
+          particles: Array.from({ length: MAX_VISUAL_PARTICLES }, () => ({
+            x: 0,
+            y: 0,
+            velocityX: 0,
+            velocityY: 0,
+            life: 0,
+            maxLife: 1,
+            size: 1,
+            color: PARTICLE_COLOR.DUST,
+            gravity: 0,
+            drag: 0
+          })),
+          count: 0
+        },
         debugCollisions: false,
         audio: {
           muted: false,
@@ -769,9 +817,9 @@
           animationTime: 0
         },
         mosaics: [
-          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.4, progress: 0 } },
-          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 2, dryingDuration: 3.2, progress: 0 } },
-          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.1, dryingDuration: 2.8, progress: 0 } }
+          { id: "solar-rosette", x: 296, y: 352, width: 48, height: 72, pattern: "sunburst", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.4, dryingDuration: 2.4, progress: 0, transition: 0 } },
+          { id: "blue-flower", x: 416, y: 352, width: 48, height: 72, pattern: "rosette", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 2, dryingDuration: 3.2, progress: 0, transition: 0 } },
+          { id: "pilgrim-chevron", x: 536, y: 352, width: 48, height: 72, pattern: "chevron", activated: false, pulse: 0, plaster: { stage: "wet", timer: 0, settingDuration: 1.1, dryingDuration: 2.8, progress: 0, transition: 0 } }
         ],
         plaster: {
           status: "Lime plaster is wet. Interact with a panel to begin curing."
@@ -789,11 +837,11 @@
           feedback: "ready",
           feedbackTimer: 0,
           bells: [
-            { id: "bell-c4", note: "C4", frequency: 261.63, x: 335, y: 300, scale: 0.72, radius: 112, accent: "#8fe3d2", activated: false, pulse: 0 },
-            { id: "bell-d4", note: "D4", frequency: 293.66, x: 405, y: 282, scale: 0.72, radius: 112, accent: "#f0d07d", activated: false, pulse: 0 },
-            { id: "bell-e4", note: "E4", frequency: 329.63, x: 480, y: 268, scale: 0.72, radius: 112, accent: "#f3a47d", activated: false, pulse: 0 },
-            { id: "bell-g4", note: "G4", frequency: 392, x: 555, y: 282, scale: 0.72, radius: 112, accent: "#a9c5ef", activated: false, pulse: 0 },
-            { id: "bell-a4", note: "A4", frequency: 440, x: 625, y: 300, scale: 0.72, radius: 112, accent: "#d4a9e8", activated: false, pulse: 0 }
+            { id: "bell-c4", note: "C4", frequency: 261.63, x: 335, y: 300, scale: 0.72, radius: 112, accent: "#8fe3d2", particleColor: PARTICLE_COLOR.C4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-d4", note: "D4", frequency: 293.66, x: 405, y: 282, scale: 0.72, radius: 112, accent: "#f0d07d", particleColor: PARTICLE_COLOR.D4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-e4", note: "E4", frequency: 329.63, x: 480, y: 268, scale: 0.72, radius: 112, accent: "#f3a47d", particleColor: PARTICLE_COLOR.E4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-g4", note: "G4", frequency: 392, x: 555, y: 282, scale: 0.72, radius: 112, accent: "#a9c5ef", particleColor: PARTICLE_COLOR.G4, activated: false, pulse: 0, vibration: 0 },
+            { id: "bell-a4", note: "A4", frequency: 440, x: 625, y: 300, scale: 0.72, radius: 112, accent: "#d4a9e8", particleColor: PARTICLE_COLOR.A4, activated: false, pulse: 0, vibration: 0 }
           ],
           connections: [
             { from: "bell-c4", to: "bell-d4" },
@@ -857,8 +905,7 @@
           state: "ready",
           timer: 0,
           cooldown: 0,
-          phase: random() * Math.PI * 2,
-          particles: []
+          phase: random() * Math.PI * 2
         }));
         state.environment.unstableTiles = unstableTiles;
 
@@ -1468,6 +1515,32 @@
       function drawBells(time) {
         const nearbyTarget = findNearestInteractionTarget();
         for (const bell of state.carillon.bells) {
+          if (bell.vibration > 0) {
+            context.save();
+            context.lineWidth = 1.5;
+            context.strokeStyle = bell.accent;
+            for (let ring = 0; ring < 2; ring += 1) {
+              const progress = Math.min(1, (1 - bell.vibration) * 1.35 + ring * 0.38);
+              const alpha = bell.vibration * (1 - progress) * 0.72;
+              if (alpha <= 0) {
+                continue;
+              }
+              context.globalAlpha = alpha;
+              context.beginPath();
+              context.ellipse(
+                bell.x,
+                bell.y - 5,
+                17 + progress * 43,
+                9 + progress * 23,
+                0,
+                0,
+                Math.PI * 2
+              );
+              context.stroke();
+            }
+            context.restore();
+          }
+
           const glowStrength = (bell.activated ? 0.3 : 0) + bell.pulse * 0.42;
           if (glowStrength > 0) {
             const glow = context.createRadialGradient(bell.x, bell.y - 5, 2, bell.x, bell.y - 5, 48);
@@ -1479,7 +1552,7 @@
 
           context.save();
           context.translate(bell.x, bell.y);
-          context.rotate(Math.sin(time * 20 + bell.x) * bell.pulse * 0.12);
+          context.rotate(Math.sin(time * 38 + bell.x) * bell.vibration * 0.2);
           context.scale(bell.scale, bell.scale);
 
           context.strokeStyle = "#4c3824";
@@ -1814,12 +1887,20 @@
         for (const mosaic of state.mosaics) {
           const centerX = mosaic.x + mosaic.width / 2;
           const centerY = mosaic.y + mosaic.height / 2;
+          const plasterSurface = mosaic.plaster;
           const colors = mosaic.activated
             ? ["#5de3c2", "#f7d276", "#fa8e6d", "#8fd8ed"]
             : ["#547c73", "#b99359", "#985b49", "#879aa0"];
+          const plasterGlow = PLASTER_GLOW_COLORS[plasterSurface.stage];
+          const curingGlow = plasterSurface.stage === "drying"
+            ? 0.08 + (0.5 + Math.sin(time * 5 + centerX) * 0.5) * 0.06
+            : plasterSurface.stage === "wet" ? 0.045 : 0.04;
+          const haloAlpha = mosaic.activated
+            ? 0.3 + mosaic.pulse * 0.16
+            : curingGlow + plasterSurface.transition * 0.16;
           const halo = context.createRadialGradient(centerX, centerY, 5, centerX, centerY, 72);
-          halo.addColorStop(0, `rgba(94, 242, 205, ${mosaic.activated ? 0.3 + mosaic.pulse * 0.16 : 0})`);
-          halo.addColorStop(1, "rgba(94, 242, 205, 0)");
+          halo.addColorStop(0, `rgba(${mosaic.activated ? "94, 242, 205" : plasterGlow}, ${haloAlpha})`);
+          halo.addColorStop(1, `rgba(${mosaic.activated ? "94, 242, 205" : plasterGlow}, 0)`);
           context.fillStyle = halo;
           context.fillRect(centerX - 72, centerY - 72, 144, 144);
 
@@ -1904,31 +1985,52 @@
           }
           context.restore();
 
-          context.strokeStyle = mosaic.activated ? "#b9ffe8" : "#e0c58f";
+          const frameColor = mosaic.activated
+            ? "#b9ffe8"
+            : plasterSurface.stage === "wet" ? "#8bd5d0"
+              : plasterSurface.stage === "setting" ? "#f0ca70"
+                : plasterSurface.stage === "drying" ? "#e89a5e" : "#83dfb8";
+          context.shadowBlur = mosaic.activated
+            ? 10 + mosaic.pulse * 10
+            : plasterSurface.transition * 10 + (plasterSurface.stage === "drying" ? 3 : 0);
+          context.shadowColor = frameColor;
+          context.strokeStyle = frameColor;
           context.lineWidth = mosaic.activated ? 2 : 1;
           context.beginPath();
           context.roundRect(mosaic.x + 2.5, mosaic.y + 2.5, mosaic.width - 5, mosaic.height - 5, 4);
           context.stroke();
+          context.shadowBlur = 0;
           context.restore();
 
-          const plasterSurface = mosaic.plaster;
-          const plasterColors = {
-            wet: "#79dce0",
-            setting: "#f0ca70",
-            drying: "#e89a5e",
-            dry: "#83dfb8"
-          };
+          if (plasterSurface.stage === "drying" || plasterSurface.transition > 0) {
+            const sheenStrength = plasterSurface.stage === "drying"
+              ? 0.22
+              : plasterSurface.transition * 0.2;
+            const sweepX = mosaic.x + ((time * 38 + mosaic.x) % (mosaic.width + 28)) - 14;
+            const sheen = context.createLinearGradient(sweepX - 12, 0, sweepX + 12, 0);
+            sheen.addColorStop(0, "rgba(255, 247, 215, 0)");
+            sheen.addColorStop(0.5, `rgba(255, 247, 215, ${sheenStrength})`);
+            sheen.addColorStop(1, "rgba(255, 247, 215, 0)");
+            context.save();
+            context.beginPath();
+            context.roundRect(mosaic.x + 7, mosaic.y + 7, mosaic.width - 14, mosaic.height - 14, 2);
+            context.clip();
+            context.fillStyle = sheen;
+            context.fillRect(mosaic.x + 7, mosaic.y + 7, mosaic.width - 14, mosaic.height - 14);
+            context.restore();
+          }
+
           const barX = mosaic.x + 4;
           const barY = mosaic.y + mosaic.height - 7;
           const barWidth = mosaic.width - 8;
           context.fillStyle = "rgba(18, 19, 20, 0.9)";
           context.fillRect(barX, barY, barWidth, 4);
-          context.fillStyle = plasterColors[plasterSurface.stage];
+          context.fillStyle = PLASTER_BAR_COLORS[plasterSurface.stage];
           context.fillRect(barX, barY, barWidth * plasterSurface.progress, 4);
           const stageLabel = ["setting", "drying"].includes(plasterSurface.stage)
             ? `${plasterSurface.stage.toUpperCase()} ${Math.ceil(plasterSurface.timer)}S`
             : plasterSurface.stage.toUpperCase();
-          context.fillStyle = plasterColors[plasterSurface.stage];
+          context.fillStyle = PLASTER_BAR_COLORS[plasterSurface.stage];
           context.font = "bold 8px 'Segoe UI', Arial, sans-serif";
           context.textAlign = "center";
           context.fillText(stageLabel, centerX, mosaic.y + mosaic.height + 11);
@@ -2060,15 +2162,7 @@
         }
 
         drawUnstableFloorTiles(time);
-
-        for (const particle of state.environment.particles) {
-          const drift = Math.sin(time * particle.speed + particle.phase) * 7;
-          const alpha = 0.18 + (Math.sin(time * 1.8 + particle.phase) + 1) * 0.16;
-          context.fillStyle = `rgba(255, 223, 157, ${alpha})`;
-          context.beginPath();
-          context.arc(particle.x + drift, particle.y, 1.2, 0, Math.PI * 2);
-          context.fill();
-        }
+        drawAmbientDust(time);
       }
 
       function drawUnstableFloorTiles(time) {
@@ -2145,11 +2239,6 @@
             }
           }
 
-          for (const particle of tile.particles) {
-            const alpha = Math.max(0, particle.life / particle.maxLife);
-            context.fillStyle = `rgba(204, 150, 94, ${alpha})`;
-            context.fillRect(particle.x, particle.y, particle.size, particle.size);
-          }
         }
       }
 
@@ -2184,9 +2273,13 @@
 
         const armSwing = jumping ? -8 : falling ? 9 : stride * 7;
         const legSwing = jumping ? -3 : falling ? 3 : stride * 6;
+        const fallingTilt = falling
+          ? Math.min(0.38, 0.12 + player.velocityY * 0.00022)
+          : jumping ? -0.07 : walking ? Math.sin(player.animationTime * 6) * 0.025 : 0;
 
         context.lineCap = "round";
         context.lineJoin = "round";
+        context.rotate(fallingTilt);
         context.strokeStyle = "#8b5034";
         context.lineWidth = 5;
         context.beginPath();
@@ -2389,19 +2482,125 @@
         context.restore();
       }
 
-      function emitTileParticles(tile) {
-        tile.particles = Array.from({ length: 12 }, () => {
-          const maxLife = 0.55 + Math.random() * 0.45;
-          return {
-            x: tile.x + Math.random() * tile.width,
-            y: tile.y + 2,
-            velocityX: (Math.random() - 0.5) * 100,
-            velocityY: -25 - Math.random() * 100,
-            life: maxLife,
-            maxLife,
-            size: 2 + Math.random() * 3
-          };
-        });
+      function spawnVisualParticle(x, y, velocityX, velocityY, lifetime, size, color, gravity, drag) {
+        const effects = state.effects;
+        if (effects.count >= effects.particles.length) {
+          return;
+        }
+
+        const particle = effects.particles[effects.count];
+        effects.count += 1;
+        particle.x = x;
+        particle.y = y;
+        particle.velocityX = velocityX;
+        particle.velocityY = velocityY;
+        particle.life = lifetime;
+        particle.maxLife = lifetime;
+        particle.size = size;
+        particle.color = color;
+        particle.gravity = gravity;
+        particle.drag = drag;
+      }
+
+      function emitRadialParticles(x, y, count, color, minimumSpeed, maximumSpeed, lifetime, size, gravity, upwardBias) {
+        const startAngle = Math.random() * Math.PI * 2;
+        for (let index = 0; index < count; index += 1) {
+          const angle = startAngle + (index / count) * Math.PI * 2;
+          const speed = minimumSpeed + Math.random() * (maximumSpeed - minimumSpeed);
+          const particleLife = lifetime * (0.8 + Math.random() * 0.4);
+          spawnVisualParticle(
+            x + Math.cos(angle) * 2,
+            y + Math.sin(angle) * 2,
+            Math.cos(angle) * speed,
+            Math.sin(angle) * speed - upwardBias,
+            particleLife,
+            size * (0.65 + Math.random() * 0.7),
+            color,
+            gravity,
+            0.7
+          );
+        }
+      }
+
+      function emitBellParticles(bell, count = 14) {
+        emitRadialParticles(bell.x, bell.y - 5, count, bell.particleColor, 30, 115, 0.8, 2.4, -4, 0);
+      }
+
+      function emitPlasterParticles(mosaic, count = 10) {
+        emitRadialParticles(
+          mosaic.x + mosaic.width / 2,
+          mosaic.y + mosaic.height / 2,
+          count,
+          PARTICLE_COLOR.LIME,
+          12,
+          52,
+          0.8,
+          2.1,
+          -10,
+          28
+        );
+      }
+
+      function emitLandingDust(x, y) {
+        emitRadialParticles(x, y - 2, 10, PARTICLE_COLOR.DUST, 24, 82, 0.5, 2.5, 210, 14);
+      }
+
+      function drawAmbientDust(time) {
+        context.beginPath();
+        for (const particle of state.environment.particles) {
+          const driftX = Math.sin(time * particle.speed + particle.phase) * 7;
+          const driftY = Math.cos(time * particle.speed * 0.7 + particle.phase) * 3;
+          const twinkle = (Math.sin(time * 1.8 + particle.phase) + 1) * 0.5;
+          const radius = 0.6 + twinkle * 0.55;
+          context.moveTo(particle.x + driftX + radius, particle.y + driftY);
+          context.arc(particle.x + driftX, particle.y + driftY, radius, 0, Math.PI * 2);
+        }
+        context.fillStyle = PARTICLE_PALETTE[PARTICLE_COLOR.DUST];
+        context.fill();
+      }
+
+      function drawEffectParticles() {
+        const effects = state.effects;
+        for (let color = 0; color < PARTICLE_PALETTE.length; color += 1) {
+          context.beginPath();
+          let hasParticles = false;
+          for (let index = 0; index < effects.count; index += 1) {
+            const particle = effects.particles[index];
+            if (particle.color !== color) {
+              continue;
+            }
+
+            const lifeRatio = Math.max(0, particle.life / particle.maxLife);
+            const radius = Math.max(0.45, particle.size * (0.25 + lifeRatio * 0.75));
+            context.moveTo(particle.x + radius, particle.y);
+            context.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+            hasParticles = true;
+          }
+          if (hasParticles) {
+            context.fillStyle = PARTICLE_PALETTE[color];
+            context.fill();
+          }
+        }
+      }
+
+      function updateVisualParticles(deltaTime) {
+        const effects = state.effects;
+        for (let index = 0; index < effects.count;) {
+          const particle = effects.particles[index];
+          particle.life -= deltaTime;
+          if (particle.life <= 0) {
+            effects.count -= 1;
+            effects.particles[index] = effects.particles[effects.count];
+            effects.particles[effects.count] = particle;
+            continue;
+          }
+
+          particle.velocityX *= Math.max(0, 1 - particle.drag * deltaTime);
+          particle.velocityY += particle.gravity * deltaTime;
+          particle.x += particle.velocityX * deltaTime;
+          particle.y += particle.velocityY * deltaTime;
+          index += 1;
+        }
       }
 
       function updateUnstableFloorTiles(deltaTime) {
@@ -2423,7 +2622,18 @@
             if (tile.timer === 0) {
               tile.state = "collapsed";
               tile.cooldown = 3;
-              emitTileParticles(tile);
+              emitRadialParticles(
+                tile.x + tile.width / 2,
+                tile.y,
+                14,
+                PARTICLE_COLOR.DUST,
+                30,
+                110,
+                0.75,
+                2.8,
+                220,
+                22
+              );
             }
           } else if (tile.state === "collapsed") {
             tile.cooldown -= deltaTime;
@@ -2437,13 +2647,6 @@
             }
           }
 
-          for (const particle of tile.particles) {
-            particle.x += particle.velocityX * deltaTime;
-            particle.y += particle.velocityY * deltaTime;
-            particle.velocityY += 260 * deltaTime;
-            particle.life -= deltaTime;
-          }
-          tile.particles = tile.particles.filter((particle) => particle.life > 0);
         }
       }
 
@@ -2461,12 +2664,16 @@
         plaster.stage = "setting";
         plaster.timer = plaster.settingDuration;
         plaster.progress = 0;
+        plaster.transition = 1;
+        mosaic.pulse = 1;
+        emitPlasterParticles(mosaic);
         setPlasterStatus(`${mosaic.id} plaster is setting. Mosaic activation is locked until it dries.`);
       }
 
       function updatePlasterSurfaces(deltaTime) {
         for (const mosaic of state.mosaics) {
           const plaster = mosaic.plaster;
+          plaster.transition = Math.max(0, plaster.transition - deltaTime * 1.4);
           if (plaster.stage !== "setting" && plaster.stage !== "drying") {
             continue;
           }
@@ -2485,11 +2692,17 @@
             plaster.stage = "drying";
             plaster.timer = plaster.dryingDuration;
             plaster.progress = plaster.settingDuration / totalDuration;
+            plaster.transition = 1;
+            mosaic.pulse = 1;
+            emitPlasterParticles(mosaic, 8);
             setPlasterStatus(`${mosaic.id} has set and is drying. Mosaic activation remains locked.`);
           } else {
             plaster.stage = "dry";
             plaster.timer = 0;
             plaster.progress = 1;
+            plaster.transition = 1;
+            mosaic.pulse = 1;
+            emitPlasterParticles(mosaic, 14);
             setPlasterStatus(`${mosaic.id} plaster is dry. Its mosaic can now be activated.`);
           }
         }
@@ -2504,6 +2717,18 @@
         gate.opening = true;
         gate.pulse = 1;
         gate.waves = [0, 0.18, 0.36].map((delay) => ({ age: 0, delay }));
+        emitRadialParticles(
+          gate.collider.x + gate.collider.width / 2,
+          gate.collider.y + gate.collider.height * 0.58,
+          32,
+          PARTICLE_COLOR.GATE,
+          35,
+          155,
+          1.2,
+          2.8,
+          -22,
+          12
+        );
         playGateUnlockSound();
       }
 
@@ -2524,6 +2749,18 @@
           gate.opening = false;
           gate.unlocked = true;
           gate.pulse = 1;
+          emitRadialParticles(
+            gate.collider.x + gate.collider.width / 2,
+            GROUND_Y - 4,
+            18,
+            PARTICLE_COLOR.GATE,
+            18,
+            95,
+            0.9,
+            2.4,
+            45,
+            10
+          );
           showHudMessage("GATE UNLOCKED · PASSAGE OPEN", "success");
           updateChordStatus();
         }
@@ -2666,6 +2903,7 @@
 
           target.item.activated = !target.item.activated;
           target.item.pulse = 1;
+          emitPlasterParticles(target.item, 12);
           playMosaicSound(target.item.activated);
           setPlasterStatus(`${target.item.id} mosaic ${target.item.activated ? "activated" : "deactivated"}.`);
           return;
@@ -2678,13 +2916,17 @@
         const bell = target.item;
         bell.activated = !bell.activated;
         bell.pulse = 1;
+        bell.vibration = bell.activated ? 1 : 0.45;
         if (bell.activated) {
+          emitBellParticles(bell);
           playBellTone(bell.frequency);
           for (const connection of state.carillon.connections) {
             if (connection.from === bell.id || connection.to === bell.id) {
               const connectedId = connection.from === bell.id ? connection.to : connection.from;
               const connectedBell = state.carillon.bells.find((item) => item.id === connectedId);
               connectedBell.pulse = Math.max(connectedBell.pulse, 0.6);
+              connectedBell.vibration = Math.max(connectedBell.vibration, 0.68);
+              emitBellParticles(connectedBell, 5);
             }
           }
         }
@@ -2693,6 +2935,7 @@
 
       function update(deltaTime) {
         const player = state.player;
+        const wasGrounded = player.grounded;
         const direction = Number(state.input.right) - Number(state.input.left);
         const previousX = player.x;
         movePlayerAxis(player, direction * player.speed * deltaTime, "x");
@@ -2712,6 +2955,9 @@
         player.grounded = false;
         player.velocityY += 1250 * deltaTime;
         movePlayerAxis(player, player.velocityY * deltaTime, "y");
+        if (!wasGrounded && player.grounded) {
+          emitLandingDust(player.x, player.y);
+        }
         if (direction !== 0 && movedHorizontally && player.grounded) {
           state.audio.stepTimer -= deltaTime;
           if (state.audio.stepTimer <= 0) {
@@ -2726,6 +2972,7 @@
           player.y = player.spawnY;
           player.velocityY = 0;
           player.grounded = false;
+          emitLandingDust(player.x, GROUND_Y);
         }
         updateUnstableFloorTiles(deltaTime);
         updatePlasterSurfaces(deltaTime);
@@ -2737,6 +2984,7 @@
         }
         for (const bell of state.carillon.bells) {
           bell.pulse = Math.max(0, bell.pulse - deltaTime * 1.8);
+          bell.vibration = Math.max(0, bell.vibration - deltaTime * 2.2);
         }
         interactWithNearbyTarget();
         updateGate(deltaTime);
@@ -2745,6 +2993,7 @@
           .filter((bell) => bell.activated)
           .map((bell) => bell.note);
         detectInteractiveCollisions();
+        updateVisualParticles(deltaTime);
 
         const nextAnimationState = !player.grounded
           ? player.velocityY < 0 ? "jumping" : "falling"
@@ -2770,6 +3019,7 @@
         drawGate(state.elapsed);
         drawReliquary(state.elapsed);
         drawPlayer();
+        drawEffectParticles();
         drawCollisionDebug();
         updateGameHUD();
       }
