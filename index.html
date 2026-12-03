@@ -226,10 +226,11 @@
           groundY: GROUND_Y,
           particles: [],
           solids: [],
+          coursePlatforms: [],
           interactives: [
             { id: "west-bell", type: "interactive", x: 382, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
             { id: "east-bell", type: "interactive", x: 554, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
-            { id: "reliquary", type: "interactive", x: 604, y: 461, width: 32, height: 44, activated: false, overlapping: false, pulse: 0 }
+            { id: "reliquary", type: "interactive", x: 304, y: 461, width: 32, height: 44, activated: false, overlapping: false, pulse: 0 }
           ]
         }
       };
@@ -247,6 +248,15 @@
           phase: random() * Math.PI * 2,
           speed: 0.5 + random() * 1.2
         }));
+
+        const coursePlatforms = [
+          { id: "lower-west", x: 520, y: 439, width: 130, height: 12 },
+          { id: "lower-east", x: 370, y: 359, width: 120, height: 12 },
+          { id: "middle-west", x: 570, y: 279, width: 120, height: 12 },
+          { id: "middle-east", x: 370, y: 199, width: 120, height: 12 },
+          { id: "upper-west", x: 535, y: 119, width: 125, height: 12 }
+        ];
+        state.environment.coursePlatforms = coursePlatforms;
 
         const solids = [
           { id: "west-boundary", type: "wall", x: 0, y: 0, width: 16, height: GROUND_Y },
@@ -269,6 +279,10 @@
             });
           }
         }
+        solids.push(...coursePlatforms.map((platform) => ({
+          ...platform,
+          type: "platform"
+        })));
         state.environment.solids = solids;
       }
 
@@ -634,6 +648,53 @@
         }
       }
 
+      function drawCoursePlatforms() {
+        for (const platform of state.environment.coursePlatforms) {
+          const wood = context.createLinearGradient(0, platform.y, 0, platform.y + platform.height);
+          wood.addColorStop(0, "#c18a4d");
+          wood.addColorStop(0.35, "#9a6337");
+          wood.addColorStop(1, "#59381f");
+
+          context.fillStyle = "rgba(25, 16, 10, 0.4)";
+          context.fillRect(platform.x + 3, platform.y + platform.height, platform.width, 4);
+          context.fillStyle = "#57391f";
+          context.fillRect(platform.x, platform.y + 5, platform.width, platform.height - 5);
+          context.fillStyle = wood;
+          context.fillRect(platform.x, platform.y, platform.width, platform.height - 3);
+
+          for (let boardX = platform.x; boardX < platform.x + platform.width; boardX += 31) {
+            const boardWidth = Math.min(29, platform.x + platform.width - boardX);
+            context.strokeStyle = "rgba(69, 42, 23, 0.65)";
+            context.lineWidth = 1;
+            context.strokeRect(boardX + 0.5, platform.y + 1, boardWidth - 1, platform.height - 4);
+            context.strokeStyle = "rgba(242, 192, 120, 0.42)";
+            context.beginPath();
+            context.moveTo(boardX + 3, platform.y + 2);
+            context.lineTo(boardX + boardWidth - 4, platform.y + 2);
+            context.stroke();
+          }
+
+          context.fillStyle = "#e0b56d";
+          for (const nailX of [platform.x + 6, platform.x + platform.width - 6]) {
+            context.beginPath();
+            context.arc(nailX, platform.y + 6, 1.5, 0, Math.PI * 2);
+            context.fill();
+          }
+
+          context.fillStyle = "#684324";
+          context.beginPath();
+          context.moveTo(platform.x + 8, platform.y + platform.height - 1);
+          context.lineTo(platform.x + 20, platform.y + platform.height - 1);
+          context.lineTo(platform.x + 13, platform.y + platform.height + 8);
+          context.closePath();
+          context.moveTo(platform.x + platform.width - 8, platform.y + platform.height - 1);
+          context.lineTo(platform.x + platform.width - 20, platform.y + platform.height - 1);
+          context.lineTo(platform.x + platform.width - 13, platform.y + platform.height + 8);
+          context.closePath();
+          context.fill();
+        }
+      }
+
       function drawBells(time) {
         const bells = [
           { id: "west-bell", x: 394, y: 284, scale: 0.78 },
@@ -698,29 +759,30 @@
 
       function drawReliquary(time) {
         const relic = state.environment.interactives.find((object) => object.id === "reliquary");
-        const glow = context.createRadialGradient(620, 472, 2, 620, 472, 42);
+        const centerX = 320;
+        const glow = context.createRadialGradient(centerX, 472, 2, centerX, 472, 42);
         glow.addColorStop(0, `rgba(255, 218, 133, ${relic.activated ? 0.5 : 0.2 + Math.sin(time * 2) * 0.05})`);
         glow.addColorStop(1, "rgba(255, 218, 133, 0)");
         context.fillStyle = glow;
-        context.fillRect(578, 430, 84, 84);
+        context.fillRect(centerX - 42, 430, 84, 84);
 
         context.fillStyle = "#55402b";
-        context.fillRect(602, 494, 36, 10);
+        context.fillRect(centerX - 18, 494, 36, 10);
         context.fillStyle = "#bd9b64";
-        context.fillRect(606, 489, 28, 6);
+        context.fillRect(centerX - 14, 489, 28, 6);
         context.fillStyle = "#806345";
-        context.fillRect(611, 476, 18, 14);
+        context.fillRect(centerX - 9, 476, 18, 14);
         context.fillStyle = "#d4b578";
-        context.fillRect(608, 472, 24, 5);
+        context.fillRect(centerX - 12, 472, 24, 5);
         context.fillStyle = relic.activated ? "#fff0ae" : "#dfc783";
         context.beginPath();
-        context.arc(620, 467, 6, 0, Math.PI * 2);
+        context.arc(centerX, 467, 6, 0, Math.PI * 2);
         context.fill();
         context.strokeStyle = relic.activated ? "#fff0ae" : "#947b4e";
         context.lineWidth = 1;
         context.beginPath();
-        context.moveTo(620, 476);
-        context.lineTo(620, 489);
+        context.moveTo(centerX, 476);
+        context.lineTo(centerX, 489);
         context.stroke();
       }
 
@@ -1092,6 +1154,7 @@
         drawArchitecture();
         drawBells(state.elapsed);
         drawScaffolding();
+        drawCoursePlatforms();
         drawGround(state.elapsed);
         drawReliquary(state.elapsed);
         drawPlayer();
