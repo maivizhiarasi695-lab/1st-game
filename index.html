@@ -154,6 +154,13 @@
       white-space: nowrap;
     }
 
+    .stage-current-description {
+      margin: 0;
+      color: #aaa08c;
+      font-size: 9px;
+      line-height: 1.3;
+    }
+
     .hud-score-value {
       display: inline-block;
       color: #fff0c7;
@@ -426,6 +433,218 @@
       color: #ffab8b;
     }
 
+    .stage-overlay {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(7px, 2cqi, 20px);
+      background: rgba(11, 12, 14, 0.78);
+      backdrop-filter: blur(5px);
+    }
+
+    .stage-overlay[hidden] {
+      display: none;
+    }
+
+    .stage-dialog {
+      display: flex;
+      width: min(760px, 100%);
+      height: 100%;
+      max-height: 520px;
+      flex-direction: column;
+      gap: 10px;
+      padding: clamp(10px, 1.8cqi, 18px);
+      overflow: hidden;
+      border: 1px solid rgba(226, 189, 115, 0.85);
+      border-radius: 7px;
+      background:
+        radial-gradient(ellipse at 50% 0, rgba(174, 123, 61, 0.2), transparent 60%),
+        linear-gradient(140deg, #29231d, #171c1c 58%, #282018);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.68), inset 0 0 0 3px rgba(210, 169, 104, 0.12);
+      color: #f0dfc0;
+    }
+
+    .stage-dialog-header {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(210, 169, 104, 0.35);
+    }
+
+    .stage-dialog-kicker {
+      margin: 0 0 3px;
+      color: #d3b77f;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .stage-dialog-title {
+      margin: 0;
+      color: #fff0cf;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(17px, 2.8cqi, 25px);
+      letter-spacing: 0.06em;
+    }
+
+    .stage-summary {
+      margin: 4px 0 0;
+      color: #ada18a;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-close,
+    .stage-toggle {
+      padding: 6px 10px;
+      border: 1px solid rgba(210, 169, 104, 0.48);
+      border-radius: 4px;
+      background: rgba(36, 27, 19, 0.82);
+      color: #e2bd73;
+      font: inherit;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .stage-close:hover,
+    .stage-close:focus-visible,
+    .stage-toggle:hover,
+    .stage-toggle:focus-visible {
+      border-color: #f1d58e;
+      background: rgba(72, 53, 32, 0.92);
+      color: #fff1ca;
+      outline: none;
+    }
+
+    .stage-current {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      min-height: 23px;
+      color: #c9b991;
+      font-size: 10px;
+    }
+
+    .stage-current-copy {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stage-current strong {
+      overflow: hidden;
+      color: #e8cb8f;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-grid {
+      display: grid;
+      flex: 1 1 auto;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-color: #947449 rgba(0, 0, 0, 0.2);
+      scrollbar-width: thin;
+    }
+
+    .stage-card {
+      display: flex;
+      min-width: 0;
+      min-height: 43px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 6px 8px;
+      border: 1px solid rgba(195, 168, 117, 0.32);
+      border-radius: 4px;
+      background: rgba(11, 16, 17, 0.62);
+      color: #d9c9a7;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+
+    .stage-card:not(:disabled):hover,
+    .stage-card:not(:disabled):focus-visible {
+      transform: translateY(-1px);
+      border-color: #e2bd73;
+      background: rgba(77, 59, 37, 0.68);
+      outline: none;
+    }
+
+    .stage-card:disabled {
+      border-color: rgba(135, 128, 113, 0.16);
+      background: rgba(7, 10, 11, 0.38);
+      color: #6d6c65;
+      cursor: not-allowed;
+    }
+
+    .stage-card[data-completed="true"] {
+      border-color: rgba(126, 201, 157, 0.55);
+      color: #b7e5c4;
+    }
+
+    .stage-card[data-current="true"] {
+      box-shadow: inset 0 0 0 1px rgba(226, 189, 115, 0.3);
+    }
+
+    .stage-card-copy {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stage-card-number {
+      color: #d3b77f;
+      font-size: 8px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.1em;
+    }
+
+    .stage-card-title {
+      overflow: hidden;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 10px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-card-state {
+      flex: 0 0 auto;
+      color: #d3b77f;
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .stage-card[data-completed="true"] .stage-card-state {
+      color: #8ed8b2;
+    }
+
+    .stage-save-status {
+      flex: 0 0 auto;
+      margin: 0;
+      color: #9e947f;
+      font-size: 9px;
+      text-align: right;
+    }
+
     @keyframes timer-pulse {
       from { opacity: 0.76; }
       to { opacity: 1; }
@@ -580,6 +799,58 @@
       .hud-note-chip {
         height: clamp(12px, 1.9cqi, 19px);
       }
+
+      .stage-dialog {
+        gap: 5px;
+        padding: 7px;
+      }
+
+      .stage-dialog-header {
+        gap: 4px;
+        padding-bottom: 5px;
+      }
+
+      .stage-dialog-kicker {
+        margin-bottom: 2px;
+        font-size: 7px;
+        letter-spacing: 0.12em;
+      }
+
+      .stage-dialog-title {
+        font-size: 14px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+
+      .stage-summary {
+        font-size: 8px;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+
+      .stage-close {
+        padding: 4px 5px;
+        font-size: 8px;
+        white-space: nowrap;
+      }
+
+      .stage-current-description {
+        font-size: 8px;
+      }
+
+      .stage-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      .stage-card {
+        min-height: 36px;
+        padding: 5px 6px;
+      }
+
+      .stage-card-title {
+        font-size: 9px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -680,19 +951,41 @@
         </div>
         <div class="hud-message" id="hud-message" data-tone="info" role="status" aria-live="polite" aria-atomic="true">Carillon ready · play the target harmony</div>
       </section>
+      <div class="stage-overlay" id="stage-overlay" hidden>
+        <section class="stage-dialog" role="dialog" aria-modal="true" aria-labelledby="stage-dialog-title">
+          <header class="stage-dialog-header">
+            <div>
+              <p class="stage-dialog-kicker">The Twenty Harmonies</p>
+              <h2 class="stage-dialog-title" id="stage-dialog-title">Choose a Challenge</h2>
+              <p class="stage-summary" id="stage-summary">1 of 20 stages unlocked · 0 completed</p>
+            </div>
+            <button class="stage-close" id="stage-selector-close" type="button">Return to game</button>
+          </header>
+          <div class="stage-current">
+            <div class="stage-current-copy">
+              <span id="stage-current-number">CURRENT STAGE 01</span>
+              <strong id="stage-current-title">First Resonance</strong>
+              <p class="stage-current-description" id="stage-current-description"></p>
+            </div>
+          </div>
+          <div class="stage-grid" id="stage-grid" aria-label="Available challenge stages"></div>
+          <p class="stage-save-status" id="stage-save-status">Progress is saved on this device.</p>
+        </section>
+      </div>
       <span class="sr-only" id="chord-status" aria-live="polite"></span>
       <span class="sr-only" id="plaster-status" aria-live="polite"></span>
     </div>
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
-      <span class="game-hint">TILES: 2s &middot; E BELLS / PLASTER &middot; CURE TO ACTIVATE</span>
+      <span class="game-hint" id="game-hint">TILES: 2s &middot; E BELLS / PLASTER &middot; CURE TO ACTIVATE</span>
       <div class="audio-controls" aria-label="Audio controls">
         <button id="audio-mute" type="button" aria-pressed="false">Mute</button>
         <label for="audio-volume">VOL</label>
         <input id="audio-volume" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Audio volume">
         <span class="audio-status" id="audio-status" aria-live="polite">Audio ready</span>
       </div>
+      <button class="stage-toggle" id="stage-selector-toggle" type="button" aria-haspopup="dialog" aria-expanded="false">Stage 01 / 20</button>
       <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
@@ -739,6 +1032,58 @@
         drying: "#e89a5e",
         dry: "#83dfb8"
       });
+      const STAGE_PROGRESS_KEY = "thr-harmonic-dome.progress.v1";
+      const CHORD_LIBRARY = {
+        cMajor: { name: "C Major", notes: ["C4", "E4", "G4"] },
+        aMinor: { name: "A Minor", notes: ["C4", "E4", "A4"] },
+        dSuspended: { name: "D Suspended", notes: ["D4", "G4", "A4"] },
+        openFifth: { name: "Open Fifth", notes: ["C4", "G4"] },
+        dFifth: { name: "D-A Fifth", notes: ["D4", "A4"] },
+        eGPair: { name: "E-G Pair", notes: ["E4", "G4"] },
+        gAPair: { name: "G-A Pair", notes: ["G4", "A4"] },
+        cDE: { name: "C-D-E Triad", notes: ["C4", "D4", "E4"] },
+        cDA: { name: "C-D-A Triad", notes: ["C4", "D4", "A4"] },
+        cGA: { name: "C-G-A Triad", notes: ["C4", "G4", "A4"] },
+        dEGA: { name: "D-E-G-A Tetrad", notes: ["D4", "E4", "G4", "A4"] },
+        cDEA: { name: "C-D-E-A Tetrad", notes: ["C4", "D4", "E4", "A4"] },
+        cEGA: { name: "C-E-G-A Tetrad", notes: ["C4", "E4", "G4", "A4"] },
+        cDGA: { name: "C-D-G-A Tetrad", notes: ["C4", "D4", "G4", "A4"] },
+        fullCarillon: { name: "Full Carillon", notes: ["C4", "D4", "E4", "G4", "A4"] },
+        dEPair: { name: "D-E Pair", notes: ["D4", "E4"] },
+        cDPair: { name: "C-D Pair", notes: ["C4", "D4"] },
+        cDEG: { name: "C-D-E-G Tetrad", notes: ["C4", "D4", "E4", "G4"] },
+        cAPair: { name: "C-A Pair", notes: ["C4", "A4"] },
+        dGPair: { name: "D-G Pair", notes: ["D4", "G4"] }
+      };
+      const COURSE_LAYOUTS = [
+        [[520, 439, 130], [370, 359, 120], [570, 279, 120], [370, 199, 120], [535, 119, 125]],
+        [[510, 439, 136], [382, 363, 116], [558, 283, 126], [376, 203, 118], [528, 123, 130]],
+        [[526, 435, 122], [360, 355, 128], [578, 275, 112], [386, 195, 112], [520, 115, 136]],
+        [[506, 443, 140], [378, 363, 120], [566, 275, 126], [362, 203, 132], [542, 119, 120]],
+        [[524, 439, 126], [366, 355, 126], [574, 283, 116], [382, 195, 118], [526, 115, 134]]
+      ];
+      const STAGE_DEFINITIONS = [
+        { id: 1, title: "First Resonance", description: "A single clear harmony with broad scaffold landings.", puzzles: ["cMajor"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9 },
+        { id: 2, title: "Blueflower Echo", description: "A minor chord over three unstable floor stones.", puzzles: ["aMinor"], layout: 1, tiles: [272, 400, 800], tileWarning: 2.7, tileRecovery: 3.4, chordSeconds: 42, plasterScale: 0.95 },
+        { id: 3, title: "Suspended Timber", description: "A suspended harmony and the full four-tile crossing.", puzzles: ["dSuspended"], layout: 2, tiles: [128, 336, 736, 800], tileWarning: 2.5, tileRecovery: 3.3, chordSeconds: 40, plasterScale: 1.05 },
+        { id: 4, title: "Open Fifth", description: "Two harmonies across offset scaffold tiers.", puzzles: ["openFifth", "cMajor"], layout: 3, tiles: [304, 400, 736, 800], tileWarning: 2.4, tileRecovery: 3.2, chordSeconds: 38, plasterScale: 1.1 },
+        { id: 5, title: "Pairing Bells", description: "A pair of notes leads into a minor triad.", puzzles: ["dFifth", "aMinor"], layout: 4, tiles: [128, 272, 400, 800], tileWarning: 2.3, tileRecovery: 3.1, chordSeconds: 37, plasterScale: 1.15 },
+        { id: 6, title: "Twin Tones", description: "Two concise bell patterns with a narrow landing route.", puzzles: ["eGPair", "dSuspended"], layout: 0, tiles: [272, 336, 736], tileWarning: 2.2, tileRecovery: 3, chordSeconds: 36, plasterScale: 1.2 },
+        { id: 7, title: "Three-Step Rise", description: "A three-note motif followed by the major harmony.", puzzles: ["cDE", "cMajor"], layout: 1, tiles: [128, 304, 400, 800], tileWarning: 2.1, tileRecovery: 2.9, chordSeconds: 35, plasterScale: 1.25 },
+        { id: 8, title: "Carillon Cross", description: "Cross the west and east scaffold routes to sound both chords.", puzzles: ["gAPair", "aMinor"], layout: 2, tiles: [272, 400, 736, 800], tileWarning: 2, tileRecovery: 2.8, chordSeconds: 34, plasterScale: 1.3 },
+        { id: 9, title: "Pilgrim's Turn", description: "A changing triad and staggered floor hazards.", puzzles: ["cDA", "dSuspended"], layout: 3, tiles: [128, 336, 400, 736], tileWarning: 1.9, tileRecovery: 2.7, chordSeconds: 33, plasterScale: 1.35 },
+        { id: 10, title: "Golden Gate", description: "Three harmonies and a quick return across the dome.", puzzles: ["cGA", "cMajor", "openFifth"], layout: 4, tiles: [272, 336, 400, 800], tileWarning: 1.8, tileRecovery: 2.6, chordSeconds: 32, plasterScale: 1.4 },
+        { id: 11, title: "Four-Bell Flight", description: "A tetrad introduces wider note combinations.", puzzles: ["dEGA", "dFifth"], layout: 0, tiles: [128, 272, 400, 736], tileWarning: 1.7, tileRecovery: 2.5, chordSeconds: 31, plasterScale: 1.45 },
+        { id: 12, title: "Lime Trial", description: "Three chords with longer plaster-setting windows.", puzzles: ["cDEA", "aMinor", "cDE"], layout: 1, tiles: [304, 400, 736], tileWarning: 1.7, tileRecovery: 2.4, chordSeconds: 30, plasterScale: 1.5 },
+        { id: 13, title: "Dome Resonance", description: "A four-note sonority paired with a bright bell dyad.", puzzles: ["cEGA", "gAPair"], layout: 2, tiles: [128, 336, 736, 800], tileWarning: 1.6, tileRecovery: 2.3, chordSeconds: 29, plasterScale: 1.35 },
+        { id: 14, title: "Double Suspension", description: "Two broad chords and a shifting scaffold rhythm.", puzzles: ["cDGA", "dSuspended", "cDA"], layout: 3, tiles: [272, 400, 736, 800], tileWarning: 1.5, tileRecovery: 2.2, chordSeconds: 28, plasterScale: 1.55 },
+        { id: 15, title: "Full Bell Chorus", description: "Strike every carillon bell before resolving the major chord.", puzzles: ["fullCarillon", "cMajor"], layout: 4, tiles: [128, 304, 400, 736, 800], tileWarning: 1.5, tileRecovery: 2.1, chordSeconds: 27, plasterScale: 1.6 },
+        { id: 16, title: "Crossbeam Pair", description: "Three contrasting dyads beneath alternating scaffold spans.", puzzles: ["dEPair", "cDPair", "gAPair"], layout: 0, tiles: [128, 272, 336, 800], tileWarning: 1.4, tileRecovery: 2, chordSeconds: 26, plasterScale: 1.45 },
+        { id: 17, title: "Rising Tetrads", description: "A tetrad sequence with brief unstable-floor warnings.", puzzles: ["cDEA", "dEGA", "openFifth"], layout: 1, tiles: [128, 304, 400, 736], tileWarning: 1.3, tileRecovery: 1.9, chordSeconds: 25, plasterScale: 1.65 },
+        { id: 18, title: "Difficult Drying", description: "Four-note chords and the shortest plaster countdowns yet.", puzzles: ["cDEG", "aMinor", "dFifth"], layout: 2, tiles: [272, 336, 400, 736, 800], tileWarning: 1.2, tileRecovery: 1.8, chordSeconds: 24, plasterScale: 1.7 },
+        { id: 19, title: "Last Harmonies", description: "Three final chord changes across five unstable stones.", puzzles: ["cDGA", "dSuspended", "cGA"], layout: 3, tiles: [128, 272, 400, 736, 800], tileWarning: 1.1, tileRecovery: 1.7, chordSeconds: 23, plasterScale: 1.75 },
+        { id: 20, title: "Master's Carillon", description: "The complete bell set, layered tetrads, and the final scaffold course.", puzzles: ["fullCarillon", "cDEG", "cEGA"], layout: 4, tiles: [128, 272, 400, 736, 800], tileWarning: 1, tileRecovery: 1.6, chordSeconds: 22, plasterScale: 1.8 }
+      ];
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
       const playerStatus = document.getElementById("player-state");
@@ -766,6 +1111,16 @@
       }));
       const hudPlayerPosition = document.getElementById("hud-player-position");
       const hudMessage = document.getElementById("hud-message");
+      const gameHint = document.getElementById("game-hint");
+      const stageToggle = document.getElementById("stage-selector-toggle");
+      const stageOverlay = document.getElementById("stage-overlay");
+      const stageClose = document.getElementById("stage-selector-close");
+      const stageGrid = document.getElementById("stage-grid");
+      const stageSummary = document.getElementById("stage-summary");
+      const stageCurrentNumber = document.getElementById("stage-current-number");
+      const stageCurrentTitle = document.getElementById("stage-current-title");
+      const stageCurrentDescription = document.getElementById("stage-current-description");
+      const stageSaveStatus = document.getElementById("stage-save-status");
       let audioContext = null;
       let masterGain = null;
 
@@ -790,6 +1145,18 @@
           count: 0
         },
         debugCollisions: false,
+        stage: {
+          number: 1,
+          definition: STAGE_DEFINITIONS[0],
+          completionPending: false,
+          selectorOpen: false
+        },
+        progress: {
+          unlockedStages: [1],
+          completedStages: [],
+          storageAvailable: true,
+          notice: ""
+        },
         audio: {
           muted: false,
           volume: Number(volumeControl.value),
@@ -871,6 +1238,10 @@
           ]
         }
       };
+      const BASE_PLASTER_DURATIONS = state.mosaics.map((mosaic) => ({
+        setting: mosaic.plaster.settingDuration,
+        drying: mosaic.plaster.dryingDuration
+      }));
 
       function createEnvironment() {
         let seed = 907;
@@ -886,16 +1257,17 @@
           speed: 0.5 + random() * 1.2
         }));
 
-        const coursePlatforms = [
-          { id: "lower-west", x: 520, y: 439, width: 130, height: 12 },
-          { id: "lower-east", x: 370, y: 359, width: 120, height: 12 },
-          { id: "middle-west", x: 570, y: 279, width: 120, height: 12 },
-          { id: "middle-east", x: 370, y: 199, width: 120, height: 12 },
-          { id: "upper-west", x: 535, y: 119, width: 125, height: 12 }
-        ];
+        const platformIds = ["lower-west", "lower-east", "middle-west", "middle-east", "upper-west"];
+        const coursePlatforms = COURSE_LAYOUTS[state.stage.definition.layout].map(([x, y, width], index) => ({
+          id: platformIds[index],
+          x,
+          y,
+          width,
+          height: 12
+        }));
         state.environment.coursePlatforms = coursePlatforms;
 
-        const unstableTiles = [304, 400, 736, 840].map((x, index) => ({
+        const unstableTiles = state.stage.definition.tiles.map((x, index) => ({
           id: `unstable-floor-${index + 1}`,
           type: "platform",
           x,
@@ -905,6 +1277,8 @@
           state: "ready",
           timer: 0,
           cooldown: 0,
+          warningDuration: state.stage.definition.tileWarning,
+          recoveryDuration: state.stage.definition.tileRecovery,
           phase: random() * Math.PI * 2
         }));
         state.environment.unstableTiles = unstableTiles;
@@ -1665,6 +2039,285 @@
         }
       }
 
+      function setProgressNotice(message, tone = "info") {
+        state.progress.notice = message;
+        stageSaveStatus.textContent = message;
+        if (tone === "warning") {
+          showHudMessage(message, "warning");
+        }
+      }
+
+      function loadProgress() {
+        let savedProgress;
+        try {
+          savedProgress = window.localStorage.getItem(STAGE_PROGRESS_KEY);
+        } catch (error) {
+          state.progress.storageAvailable = false;
+          setProgressNotice("Local progress storage is unavailable; this run will not persist.", "warning");
+          return;
+        }
+
+        if (savedProgress === null) {
+          return;
+        }
+
+        let parsed;
+        try {
+          parsed = JSON.parse(savedProgress);
+        } catch (error) {
+          setProgressNotice("Saved progress was unreadable; starting with Stage 01.", "warning");
+          return;
+        }
+
+        if (!parsed || typeof parsed !== "object" || parsed.version !== 1 ||
+            !Array.isArray(parsed.unlockedStages) || !Array.isArray(parsed.completedStages)) {
+          setProgressNotice("Saved progress was invalid; starting with Stage 01.", "warning");
+          return;
+        }
+
+        const validStageId = (id) => Number.isInteger(id) && id >= 1 && id <= STAGE_DEFINITIONS.length;
+        const validUnlocked = parsed.unlockedStages.filter(validStageId);
+        const validCompleted = parsed.completedStages.filter(validStageId);
+        const completedSet = new Set(validCompleted);
+        const completedStages = [];
+        for (let id = 1; id <= STAGE_DEFINITIONS.length && completedSet.has(id); id += 1) {
+          completedStages.push(id);
+        }
+
+        const unlockedStages = Array.from(
+          { length: Math.min(completedStages.length + 1, STAGE_DEFINITIONS.length) },
+          (_, index) => index + 1
+        );
+        const expectedCompleted = completedStages.join(",");
+        const expectedUnlocked = unlockedStages.join(",");
+        const savedCompleted = Array.from(new Set(validCompleted)).sort((a, b) => a - b).join(",");
+        const savedUnlocked = Array.from(new Set(validUnlocked)).sort((a, b) => a - b).join(",");
+        const hasInvalidIds = validUnlocked.length !== parsed.unlockedStages.length ||
+          validCompleted.length !== parsed.completedStages.length ||
+          new Set(validUnlocked).size !== validUnlocked.length ||
+          new Set(validCompleted).size !== validCompleted.length;
+        const wasRepaired = hasInvalidIds || savedCompleted !== expectedCompleted || savedUnlocked !== expectedUnlocked;
+
+        state.progress.unlockedStages = unlockedStages;
+        state.progress.completedStages = completedStages;
+        if (wasRepaired) {
+          setProgressNotice("Saved progress contained invalid stage IDs and was repaired.", "warning");
+        }
+      }
+
+      function saveProgress() {
+        const progressData = {
+          version: 1,
+          unlockedStages: state.progress.unlockedStages,
+          completedStages: state.progress.completedStages
+        };
+        try {
+          window.localStorage.setItem(STAGE_PROGRESS_KEY, JSON.stringify(progressData));
+          state.progress.storageAvailable = true;
+          state.progress.notice = "Progress is saved on this device.";
+        } catch (error) {
+          state.progress.storageAvailable = false;
+          setProgressNotice("Progress could not be saved on this device.", "warning");
+        }
+      }
+
+      function renderStageSelector() {
+        const completedStages = new Set(state.progress.completedStages);
+        const unlockedStages = new Set(state.progress.unlockedStages);
+        stageSummary.textContent =
+          `${unlockedStages.size} of ${STAGE_DEFINITIONS.length} stages unlocked · ${completedStages.size} completed`;
+        stageCurrentNumber.textContent = `CURRENT STAGE ${String(state.stage.number).padStart(2, "0")}`;
+        stageCurrentTitle.textContent = state.stage.definition.title;
+        stageCurrentDescription.textContent = state.stage.definition.description;
+        stageToggle.textContent =
+          `Stage ${String(state.stage.number).padStart(2, "0")} / ${String(STAGE_DEFINITIONS.length).padStart(2, "0")}`;
+        stageGrid.replaceChildren();
+
+        for (const definition of STAGE_DEFINITIONS) {
+          const unlocked = unlockedStages.has(definition.id);
+          const completed = completedStages.has(definition.id);
+          const current = state.stage.number === definition.id;
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "stage-card";
+          card.disabled = !unlocked;
+          card.dataset.completed = String(completed);
+          card.dataset.current = String(current);
+          card.setAttribute(
+            "aria-label",
+            `Stage ${String(definition.id).padStart(2, "0")}: ${definition.title}. ${definition.description} ${completed ? "Completed" : unlocked ? "Unlocked" : "Locked"}.`
+          );
+          card.title = definition.description;
+
+          const copy = document.createElement("span");
+          copy.className = "stage-card-copy";
+          const number = document.createElement("span");
+          number.className = "stage-card-number";
+          number.textContent = `STAGE ${String(definition.id).padStart(2, "0")}`;
+          const title = document.createElement("span");
+          title.className = "stage-card-title";
+          title.textContent = definition.title;
+          copy.append(number, title);
+
+          const status = document.createElement("span");
+          status.className = "stage-card-state";
+          status.textContent = completed ? "COMPLETE" : unlocked ? current ? "CURRENT" : "PLAY" : "LOCKED";
+          card.append(copy, status);
+          card.addEventListener("click", () => loadStage(definition.id));
+          stageGrid.append(card);
+        }
+
+        stageSaveStatus.textContent = state.progress.notice ||
+          (state.progress.storageAvailable
+            ? "Progress is saved on this device."
+            : "Local progress storage is unavailable.");
+        stageToggle.setAttribute("aria-expanded", String(state.stage.selectorOpen));
+      }
+
+      function setStageSelectorOpen(open, returnFocus = true) {
+        state.stage.selectorOpen = open;
+        stageOverlay.hidden = !open;
+        state.input.left = false;
+        state.input.right = false;
+        state.input.jumpQueued = false;
+        state.input.interactQueued = false;
+        if (open) {
+          renderStageSelector();
+          stageClose.focus();
+        } else {
+          stageToggle.setAttribute("aria-expanded", "false");
+          if (returnFocus) {
+            stageToggle.focus();
+          }
+        }
+      }
+
+      function loadStage(stageNumber) {
+        const definition = STAGE_DEFINITIONS.find((stage) => stage.id === stageNumber);
+        if (!definition || !state.progress.unlockedStages.includes(stageNumber)) {
+          return;
+        }
+
+        state.stage.number = definition.id;
+        state.stage.definition = definition;
+        state.stage.completionPending = false;
+        state.stage.selectorOpen = false;
+        stageOverlay.hidden = true;
+        stageToggle.setAttribute("aria-expanded", "false");
+        state.accumulator = 0;
+        state.input.left = false;
+        state.input.right = false;
+        state.input.jumpQueued = false;
+        state.input.interactQueued = false;
+
+        const player = state.player;
+        player.x = 480;
+        player.y = GROUND_Y;
+        player.spawnX = 480;
+        player.spawnY = GROUND_Y;
+        player.velocityY = 0;
+        player.grounded = true;
+        player.facing = 1;
+        player.animationState = "idle";
+        player.animationTime = 0;
+
+        state.effects.count = 0;
+        for (const [index, mosaic] of state.mosaics.entries()) {
+          const baseDurations = BASE_PLASTER_DURATIONS[index];
+          mosaic.activated = false;
+          mosaic.pulse = 0;
+          mosaic.plaster.stage = "wet";
+          mosaic.plaster.timer = 0;
+          mosaic.plaster.settingDuration = baseDurations.setting * definition.plasterScale;
+          mosaic.plaster.dryingDuration = baseDurations.drying * definition.plasterScale;
+          mosaic.plaster.progress = 0;
+          mosaic.plaster.transition = 0;
+        }
+        state.plaster.status = `${definition.title}: lime plaster is wet. Interact with a panel to begin curing.`;
+
+        const carillon = state.carillon;
+        carillon.activeNotes = [];
+        carillon.puzzles = definition.puzzles.map((chordId) => ({
+          name: CHORD_LIBRARY[chordId].name,
+          notes: [...CHORD_LIBRARY[chordId].notes]
+        }));
+        carillon.puzzleIndex = 0;
+        carillon.puzzleDuration = definition.chordSeconds;
+        carillon.puzzleTimer = definition.chordSeconds;
+        carillon.feedback = "ready";
+        carillon.feedbackTimer = 0;
+        for (const bell of carillon.bells) {
+          bell.activated = false;
+          bell.pulse = 0;
+          bell.vibration = 0;
+        }
+        state.audio.stepTimer = 0;
+
+        state.gate.unlocked = false;
+        state.gate.opening = false;
+        state.gate.openProgress = 0;
+        state.gate.pulse = 0;
+        state.gate.waves = [];
+        for (const object of state.environment.interactives) {
+          object.activated = false;
+          object.overlapping = false;
+          object.pulse = 0;
+        }
+
+        createEnvironment();
+        setPlasterStatus(state.plaster.status, false);
+        updateChordStatus();
+        updateGameHUD();
+        renderStageSelector();
+        gameHint.textContent =
+          `STAGE ${String(definition.id).padStart(2, "0")} · ${definition.title} · TILES ${definition.tileWarning.toFixed(1)}s · E INTERACT`;
+        stageToggle.focus();
+        showHudMessage(`STAGE ${String(definition.id).padStart(2, "0")} · ${definition.title}`, "info");
+      }
+
+      function completeCurrentStage() {
+        if (!state.stage.completionPending) {
+          return;
+        }
+        state.stage.completionPending = false;
+        const carillon = state.carillon;
+        carillon.puzzleIndex = carillon.puzzles.length;
+        carillon.feedback = "complete";
+        carillon.feedbackTimer = 0;
+        carillon.puzzleTimer = 0;
+        carillon.activeNotes = [];
+        for (const bell of carillon.bells) {
+          bell.activated = false;
+        }
+        updateChordStatus();
+        updateGameHUD();
+
+        const completed = new Set(state.progress.completedStages);
+        completed.add(state.stage.number);
+        state.progress.completedStages = [...completed].sort((a, b) => a - b);
+        if (state.stage.number < STAGE_DEFINITIONS.length) {
+          state.progress.unlockedStages = Array.from(
+            { length: Math.max(...state.progress.unlockedStages, state.stage.number + 1) },
+            (_, index) => index + 1
+          );
+        }
+        saveProgress();
+        renderStageSelector();
+        showHudMessage(
+          !state.progress.storageAvailable
+            ? "STAGE COMPLETE · LOCAL SAVE FAILED"
+            : state.stage.number === STAGE_DEFINITIONS.length
+              ? "ALL TWENTY HARMONIES COMPLETE"
+              : `STAGE ${String(state.stage.number).padStart(2, "0")} COMPLETE · NEXT STAGE UNLOCKED`,
+          state.progress.storageAvailable ? "success" : "warning"
+        );
+        setStageSelectorOpen(true, false);
+      }
+
+      function toggleStageSelector() {
+        setStageSelectorOpen(!state.stage.selectorOpen);
+      }
+
       function updateGameHUD() {
         const carillon = state.carillon;
         const puzzle = carillon.puzzles[carillon.puzzleIndex];
@@ -1680,6 +2333,7 @@
         setHudText(hudPuzzleTitle, puzzle ? puzzle.name : "All harmonies complete");
         setHudText(hudTarget, puzzle ? puzzle.notes.join(" + ") : "Gate passage earned");
         for (const [index, pip] of hudPips.entries()) {
+          pip.hidden = index >= carillon.puzzles.length;
           pip.classList.toggle("is-complete", index < carillon.puzzleIndex);
           pip.classList.toggle("is-current", hasPuzzle && index === carillon.puzzleIndex);
         }
@@ -2615,13 +3269,13 @@
               player.x <= tile.x + tile.width - player.width / 2;
             if (standingOnTile) {
               tile.state = "warning";
-              tile.timer = 2;
+              tile.timer = tile.warningDuration;
             }
           } else if (tile.state === "warning") {
             tile.timer = Math.max(0, tile.timer - deltaTime);
             if (tile.timer === 0) {
               tile.state = "collapsed";
-              tile.cooldown = 3;
+              tile.cooldown = tile.recoveryDuration;
               emitRadialParticles(
                 tile.x + tile.width / 2,
                 tile.y,
@@ -2763,6 +3417,7 @@
           );
           showHudMessage("GATE UNLOCKED · PASSAGE OPEN", "success");
           updateChordStatus();
+          completeCurrentStage();
         }
       }
 
@@ -2788,7 +3443,10 @@
           animateHudScore();
           showHudMessage("HARMONY RESOLVED · +100 POINTS", "success");
           playPuzzleChord(puzzle.notes);
-          beginGateOpening();
+          if (carillon.puzzleIndex === carillon.puzzles.length - 1) {
+            state.stage.completionPending = true;
+            beginGateOpening();
+          }
         } else if (selectedNotes.some((note) => !puzzle.notes.includes(note))) {
           carillon.feedback = "incorrect";
           carillon.feedbackTimer = 0;
@@ -3029,12 +3687,18 @@
           ? 0
           : (timestamp - state.lastFrame) / 1000;
         state.lastFrame = timestamp;
-        state.elapsed += frameDelta;
-        state.accumulator += frameDelta;
-
-        while (state.accumulator >= FIXED_TIMESTEP) {
-          update(FIXED_TIMESTEP);
-          state.accumulator -= FIXED_TIMESTEP;
+        if (!state.stage.selectorOpen) {
+          state.elapsed += frameDelta;
+          state.accumulator += frameDelta;
+          while (state.accumulator >= FIXED_TIMESTEP && !state.stage.selectorOpen) {
+            update(FIXED_TIMESTEP);
+            state.accumulator -= FIXED_TIMESTEP;
+          }
+          if (state.stage.selectorOpen) {
+            state.accumulator = 0;
+          }
+        } else {
+          state.accumulator = 0;
         }
         render();
         window.requestAnimationFrame(frame);
@@ -3042,6 +3706,18 @@
 
       function handleKey(event, isPressed) {
         const key = event.key.toLowerCase();
+        if (state.stage.selectorOpen) {
+          if (key === "escape" && isPressed && !event.repeat) {
+            event.preventDefault();
+            setStageSelectorOpen(false);
+          }
+          return;
+        }
+        if (key === "escape" && isPressed && !event.repeat) {
+          toggleStageSelector();
+          event.preventDefault();
+          return;
+        }
         if (isPressed && !event.repeat && !state.audio.muted && ["a", "d", "arrowleft", "arrowright", "arrowup", "w", " ", "e"].includes(key)) {
           ensureAudioContext();
         }
@@ -3063,12 +3739,16 @@
       }
 
       function initializeGame() {
-        createEnvironment();
+        loadProgress();
+        loadStage(1);
         setPlasterStatus(state.plaster.status, false);
         updateChordStatus();
         updateAudioControls();
         updateGameHUD();
-        showHudMessage("CARILLON READY · PLAY THE TARGET HARMONY", "info");
+        showHudMessage(
+          state.progress.notice || "CARILLON READY · PLAY THE TARGET HARMONY",
+          state.progress.notice ? "warning" : "info"
+        );
         muteButton.addEventListener("click", () => {
           state.audio.muted = !state.audio.muted;
           if (!state.audio.muted) {
@@ -3082,6 +3762,28 @@
         });
         debugToggle.addEventListener("click", () => {
           setCollisionDebug(!state.debugCollisions);
+        });
+        stageToggle.addEventListener("click", toggleStageSelector);
+        stageClose.addEventListener("click", () => setStageSelectorOpen(false));
+        stageOverlay.addEventListener("click", (event) => {
+          if (event.target === stageOverlay) {
+            setStageSelectorOpen(false);
+          }
+        });
+        stageOverlay.addEventListener("keydown", (event) => {
+          if (event.key !== "Tab") {
+            return;
+          }
+          const focusable = Array.from(stageOverlay.querySelectorAll("button:not(:disabled)"));
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
         });
         resizeCanvas();
         window.addEventListener("resize", resizeCanvas);
