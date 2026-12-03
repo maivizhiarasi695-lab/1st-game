@@ -121,6 +121,12 @@
       outline: none;
     }
 
+    .tile-hint {
+      color: #c39067;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
     .live-indicator {
       color: #e2bd73;
       white-space: nowrap;
@@ -183,6 +189,7 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
+      <span class="tile-hint">UNSTABLE TILES &middot; 2s TO COLLAPSE</span>
       <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
@@ -212,6 +219,8 @@
         player: {
           x: 480,
           y: GROUND_Y,
+          spawnX: 480,
+          spawnY: GROUND_Y,
           width: 32,
           height: 56,
           velocityY: 0,
@@ -227,6 +236,7 @@
           particles: [],
           solids: [],
           coursePlatforms: [],
+          unstableTiles: [],
           interactives: [
             { id: "west-bell", type: "interactive", x: 382, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
             { id: "east-bell", type: "interactive", x: 554, y: 244, width: 24, height: 48, activated: false, overlapping: false, pulse: 0 },
@@ -258,15 +268,53 @@
         ];
         state.environment.coursePlatforms = coursePlatforms;
 
+        const unstableTiles = [304, 400, 736, 840].map((x, index) => ({
+          id: `unstable-floor-${index + 1}`,
+          type: "platform",
+          x,
+          y: GROUND_Y,
+          width: 64,
+          height: 12,
+          state: "ready",
+          timer: 0,
+          cooldown: 0,
+          phase: random() * Math.PI * 2,
+          particles: []
+        }));
+        state.environment.unstableTiles = unstableTiles;
+
         const solids = [
           { id: "west-boundary", type: "wall", x: 0, y: 0, width: 16, height: GROUND_Y },
           { id: "east-boundary", type: "wall", x: WIDTH - 16, y: 0, width: 16, height: GROUND_Y },
-          { id: "cathedral-floor", type: "platform", x: 0, y: GROUND_Y, width: WIDTH, height: HEIGHT - GROUND_Y },
           { id: "west-pillar", type: "wall", x: 225, y: 358, width: 40, height: GROUND_Y - 358 },
           { id: "east-pillar", type: "wall", x: 695, y: 358, width: 40, height: GROUND_Y - 358 },
           { id: "north-column", type: "wall", x: 40, y: 374, width: 46, height: GROUND_Y - 374 },
           { id: "south-column", type: "wall", x: 874, y: 374, width: 46, height: GROUND_Y - 374 }
         ];
+        let floorStart = 16;
+        for (const tile of unstableTiles) {
+          if (tile.x > floorStart) {
+            solids.push({
+              id: `stable-floor-${floorStart}`,
+              type: "platform",
+              x: floorStart,
+              y: GROUND_Y,
+              width: tile.x - floorStart,
+              height: HEIGHT - GROUND_Y
+            });
+          }
+          floorStart = tile.x + tile.width;
+        }
+        if (floorStart < WIDTH - 16) {
+          solids.push({
+            id: `stable-floor-${floorStart}`,
+            type: "platform",
+            x: floorStart,
+            y: GROUND_Y,
+            width: WIDTH - 16 - floorStart,
+            height: HEIGHT - GROUND_Y
+          });
+        }
         for (const [side, left, right] of [["west", 14, 177], ["east", 783, 946]]) {
           for (const plankY of [277, 360, 444]) {
             solids.push({
@@ -894,6 +942,8 @@
           context.stroke();
         }
 
+        drawUnstableFloorTiles(time);
+
         for (const particle of state.environment.particles) {
           const drift = Math.sin(time * particle.speed + particle.phase) * 7;
           const alpha = 0.18 + (Math.sin(time * 1.8 + particle.phase) + 1) * 0.16;
@@ -901,6 +951,82 @@
           context.beginPath();
           context.arc(particle.x + drift, particle.y, 1.2, 0, Math.PI * 2);
           context.fill();
+        }
+      }
+
+      function drawUnstableFloorTiles(time) {
+        for (const tile of state.environment.unstableTiles) {
+          if (tile.state === "collapsed") {
+            const pit = context.createLinearGradient(0, tile.y, 0, HEIGHT);
+            pit.addColorStop(0, "#0b0908");
+            pit.addColorStop(1, "#26180f");
+            context.fillStyle = pit;
+            context.beginPath();
+            context.moveTo(tile.x, tile.y);
+            context.lineTo(tile.x + 7, tile.y + 4);
+            context.lineTo(tile.x + 15, tile.y + 1);
+            context.lineTo(tile.x + 25, tile.y + 5);
+            context.lineTo(tile.x + 34, tile.y + 1);
+            context.lineTo(tile.x + tile.width, tile.y + 3);
+            context.lineTo(tile.x + tile.width, HEIGHT);
+            context.lineTo(tile.x, HEIGHT);
+            context.closePath();
+            context.fill();
+            context.strokeStyle = "rgba(232, 116, 72, 0.8)";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(tile.x, tile.y + 1);
+            context.lineTo(tile.x + 7, tile.y + 4);
+            context.lineTo(tile.x + 15, tile.y + 1);
+            context.lineTo(tile.x + 25, tile.y + 5);
+            context.lineTo(tile.x + 34, tile.y + 1);
+            context.lineTo(tile.x + tile.width, tile.y + 3);
+            context.stroke();
+          } else {
+            const warning = tile.state === "warning";
+            const flash = warning ? 0.5 + Math.sin(time * 16 + tile.phase) * 0.5 : 0;
+            const shake = warning ? Math.sin(time * 36 + tile.phase) * (1 + flash * 1.5) : 0;
+            const x = tile.x + shake;
+
+            context.fillStyle = "#463528";
+            context.fillRect(x, tile.y + 2, tile.width, tile.height);
+            context.fillStyle = warning
+              ? `rgba(208, 77, 47, ${0.34 + flash * 0.36})`
+              : "#a18a69";
+            context.fillRect(x + 1, tile.y, tile.width - 2, 7);
+            context.fillStyle = warning ? "#6c362b" : "#77634d";
+            context.fillRect(x + 2, tile.y + 7, tile.width - 4, 4);
+            context.strokeStyle = warning ? "#ff9c6a" : "#d0b782";
+            context.lineWidth = warning ? 2 : 1;
+            context.strokeRect(x + 0.5, tile.y + 0.5, tile.width - 1, tile.height - 1);
+
+            context.strokeStyle = warning
+              ? `rgba(255, 222, 164, ${0.55 + flash * 0.4})`
+              : "rgba(225, 203, 163, 0.55)";
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(x + 11, tile.y + 1);
+            context.lineTo(x + 17, tile.y + 5);
+            context.lineTo(x + 14, tile.y + 10);
+            context.moveTo(x + 35, tile.y + 2);
+            context.lineTo(x + 30, tile.y + 6);
+            context.lineTo(x + 34, tile.y + 10);
+            context.stroke();
+
+            if (warning) {
+              context.fillStyle = "#fff0cb";
+              context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
+              context.textAlign = "center";
+              context.fillText(String(Math.ceil(tile.timer)), x + tile.width / 2, tile.y - 4);
+              context.textAlign = "start";
+            }
+          }
+
+          for (const particle of tile.particles) {
+            const alpha = Math.max(0, particle.life / particle.maxLife);
+            context.fillStyle = `rgba(204, 150, 94, ${alpha})`;
+            context.fillRect(particle.x, particle.y, particle.size, particle.size);
+          }
         }
       }
 
@@ -1018,14 +1144,21 @@
           first.y + first.height > second.y;
       }
 
+      function getSolidColliders() {
+        return state.environment.solids.concat(
+          state.environment.unstableTiles.filter((tile) => tile.state !== "collapsed")
+        );
+      }
+
       function movePlayerAxis(player, distance, axis) {
         const steps = Math.max(1, Math.ceil(Math.abs(distance) / 4));
         const step = distance / steps;
+        const solids = getSolidColliders();
         let landed = false;
 
         for (let index = 0; index < steps; index += 1) {
           player[axis] += step;
-          for (const solid of state.environment.solids) {
+          for (const solid of solids) {
             if (!intersectsAABB(getPlayerAABB(player), solid)) {
               continue;
             }
@@ -1076,11 +1209,17 @@
         context.save();
         context.lineWidth = 2;
         context.setLineDash([]);
-        for (const solid of state.environment.solids) {
+        for (const solid of getSolidColliders()) {
           context.strokeStyle = solid.type === "wall" ? "#ff6d6d" : "#7ff0a7";
           context.strokeRect(solid.x, solid.y, solid.width, solid.height);
         }
         context.setLineDash([6, 4]);
+        for (const tile of state.environment.unstableTiles) {
+          if (tile.state === "collapsed") {
+            context.strokeStyle = "#ff8b63";
+            context.strokeRect(tile.x, tile.y, tile.width, tile.height);
+          }
+        }
         for (const object of state.environment.interactives) {
           context.strokeStyle = "#68dff5";
           context.strokeRect(object.x, object.y, object.width, object.height);
@@ -1114,6 +1253,64 @@
         context.restore();
       }
 
+      function emitTileParticles(tile) {
+        tile.particles = Array.from({ length: 12 }, () => {
+          const maxLife = 0.55 + Math.random() * 0.45;
+          return {
+            x: tile.x + Math.random() * tile.width,
+            y: tile.y + 2,
+            velocityX: (Math.random() - 0.5) * 100,
+            velocityY: -25 - Math.random() * 100,
+            life: maxLife,
+            maxLife,
+            size: 2 + Math.random() * 3
+          };
+        });
+      }
+
+      function updateUnstableFloorTiles(deltaTime) {
+        const player = state.player;
+        const playerBounds = getPlayerAABB(player);
+
+        for (const tile of state.environment.unstableTiles) {
+          if (tile.state === "ready") {
+            const standingOnTile = player.grounded &&
+              Math.abs(player.y - tile.y) < 0.1 &&
+              player.x >= tile.x + player.width / 2 &&
+              player.x <= tile.x + tile.width - player.width / 2;
+            if (standingOnTile) {
+              tile.state = "warning";
+              tile.timer = 2;
+            }
+          } else if (tile.state === "warning") {
+            tile.timer = Math.max(0, tile.timer - deltaTime);
+            if (tile.timer === 0) {
+              tile.state = "collapsed";
+              tile.cooldown = 3;
+              emitTileParticles(tile);
+            }
+          } else if (tile.state === "collapsed") {
+            tile.cooldown -= deltaTime;
+            if (tile.cooldown <= 0) {
+              if (!intersectsAABB(playerBounds, tile)) {
+                tile.state = "ready";
+                tile.timer = 0;
+              } else {
+                tile.cooldown = 0.1;
+              }
+            }
+          }
+
+          for (const particle of tile.particles) {
+            particle.x += particle.velocityX * deltaTime;
+            particle.y += particle.velocityY * deltaTime;
+            particle.velocityY += 260 * deltaTime;
+            particle.life -= deltaTime;
+          }
+          tile.particles = tile.particles.filter((particle) => particle.life > 0);
+        }
+      }
+
       function update(deltaTime) {
         const player = state.player;
         const direction = Number(state.input.right) - Number(state.input.left);
@@ -1132,6 +1329,13 @@
         player.grounded = false;
         player.velocityY += 1250 * deltaTime;
         movePlayerAxis(player, player.velocityY * deltaTime, "y");
+        if (player.y > HEIGHT + player.height) {
+          player.x = player.spawnX;
+          player.y = player.spawnY;
+          player.velocityY = 0;
+          player.grounded = false;
+        }
+        updateUnstableFloorTiles(deltaTime);
         for (const object of state.environment.interactives) {
           object.pulse = Math.max(0, object.pulse - deltaTime * 1.8);
         }
