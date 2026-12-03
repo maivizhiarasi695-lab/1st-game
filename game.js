@@ -95,7 +95,7 @@
       const STAGE_DEFINITIONS = [
         { id: 1, title: "First Resonance", description: "Play C-E-G-B in order, then activate a cured mosaic to open the gate.", puzzles: ["cEGB"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9, plasterRequired: 1, connectionCount: 7, platformScale: 1, platformSpread: 1 },
         { id: 2, title: "Blueflower Echo", description: "A second interval, three unstable stones, and one cured mosaic.", puzzles: ["dFifth"], layout: 1, tiles: [272, 400, 800], tileWarning: 2, tileRecovery: 3, chordSeconds: 42, plasterScale: 0.95, plasterRequired: 1, connectionCount: 4, platformScale: 0.99, platformSpread: 1 },
-        { id: 3, title: "The Shattered Scaffolding", description: "Climb fractured stonework, evade eight two-second floor collapses, and sound the E-G interval.", puzzles: ["eGPair"], layout: 5, tiles: [96, 160, 272, 360, 520, 608, 736, 810], tileWarning: 2, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 1 },
+        { id: 3, title: "The Shattered Scaffolding", description: "Activate all eight mosaics, cure the required plaster seal, and sound the E-G harmony to open the final gate.", puzzles: ["eGPair"], layout: 5, tiles: [96, 160, 272, 360, 520, 608, 736, 810], tileWarning: 2, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, mosaicsRequired: 8, completionBonus: 1000, connectionCount: 5, platformScale: 0.98, platformSpread: 1 },
         { id: 4, title: "First Triad", description: "A first three-note chord over four hazards; cure one panel to open the gate.", puzzles: ["cMajor"], layout: 3, tiles: [128, 304, 736, 800], tileWarning: 1.9, tileRecovery: 2.9, chordSeconds: 38, plasterScale: 1.1, plasterRequired: 1, connectionCount: 5, platformScale: 0.97, platformSpread: 0.98 },
         { id: 5, title: "Minor Chord Trial", description: "Resolve a minor triad and cure two mosaics across four unstable stones.", puzzles: ["aMinor"], layout: 4, tiles: [128, 272, 400, 800], tileWarning: 1.85, tileRecovery: 2.8, chordSeconds: 37, plasterScale: 1.15, plasterRequired: 2, connectionCount: 6, platformScale: 0.96, platformSpread: 0.97 },
         { id: 6, title: "Twin Tones", description: "Two triads, five floor hazards, and two plaster seals.", puzzles: ["dSuspended", "cMajor"], layout: 0, tiles: [128, 272, 400, 736, 800], tileWarning: 1.8, tileRecovery: 2.8, chordSeconds: 36, plasterScale: 1.2, plasterRequired: 2, connectionCount: 6, platformScale: 0.95, platformSpread: 0.96 },
@@ -233,6 +233,7 @@
           definition: STAGE_DEFINITIONS[0],
           scoreAtEntry: 0,
           completionPending: false,
+          completionNotice: "",
           selectorOpen: false
         },
         progress: {
@@ -1374,6 +1375,11 @@
           stageGrid.append(card);
         }
 
+        if (state.stage.completionNotice) {
+          stageCurrentNumber.textContent = `LEVEL ${String(state.stage.number).padStart(2, "0")} COMPLETE`;
+          stageCurrentDescription.textContent = state.stage.completionNotice;
+        }
+
         stageSaveStatus.textContent = state.progress.notice ||
           (state.progress.storageAvailable
             ? "Progress is saved on this device."
@@ -1412,6 +1418,7 @@
         state.stage.definition = definition;
         state.stage.scoreAtEntry = state.score;
         state.stage.completionPending = false;
+        state.stage.completionNotice = "";
         state.stage.selectorOpen = false;
         stageOverlay.hidden = true;
         stageToggle.setAttribute("aria-expanded", "false");
@@ -1492,6 +1499,11 @@
           return;
         }
         state.stage.completionPending = false;
+        const completionBonus = state.stage.definition.completionBonus || 0;
+        if (completionBonus > 0) {
+          state.score += completionBonus;
+          animateHudScore();
+        }
         const carillon = state.carillon;
         carillon.puzzleIndex = carillon.puzzles.length;
         carillon.feedback = "complete";
@@ -1519,11 +1531,17 @@
         showHudMessage(
           !state.progress.storageAvailable
             ? "STAGE COMPLETE · LOCAL SAVE FAILED"
+            : completionBonus > 0
+              ? `LEVEL ${String(state.stage.number).padStart(2, "0")} COMPLETE · +${completionBonus} BONUS POINTS · LEVEL ${String(state.stage.number + 1).padStart(2, "0")} UNLOCKED`
             : state.stage.number === STAGE_DEFINITIONS.length
               ? "ALL TWENTY HARMONIES COMPLETE"
               : `STAGE ${String(state.stage.number).padStart(2, "0")} COMPLETE · NEXT STAGE UNLOCKED`,
           state.progress.storageAvailable ? "success" : "warning"
         );
+        if (completionBonus > 0) {
+          state.stage.completionNotice =
+            `+${completionBonus} bonus points awarded. Level ${String(state.stage.number + 1).padStart(2, "0")} is unlocked.`;
+        }
         setStageSelectorOpen(true, false);
       }
 
@@ -2889,7 +2907,18 @@
         const remaining = plasterProgress.required - plasterProgress.completed;
         if (remaining > 0) {
           showHudMessage(
-            `MUSIC RESOLVED · CURE ${remaining} REQUIRED MOSAIC${remaining === 1 ? "" : "S"}`,
+            `MUSIC RESOLVED · COMPLETE ${remaining} REQUIRED PLASTER SEAL${remaining === 1 ? "" : "S"}`,
+            "warning"
+          );
+          updateChordStatus();
+          return;
+        }
+
+        const requiredMosaics = state.stage.definition.mosaicsRequired || 0;
+        const activatedMosaics = state.mosaics.filter((mosaic) => mosaic.activated).length;
+        if (activatedMosaics < requiredMosaics) {
+          showHudMessage(
+            `GATE SEALED · ACTIVATE ALL ${requiredMosaics} MOSAICS (${activatedMosaics}/${requiredMosaics})`,
             "warning"
           );
           updateChordStatus();
