@@ -158,6 +158,18 @@
       text-align: right;
     }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .game-hint {
       color: #c39067;
       font-size: 10px;
@@ -222,6 +234,7 @@
       >
         Your browser does not support HTML canvas.
       </canvas>
+      <span class="sr-only" id="chord-status" aria-live="polite"></span>
     </div>
 
     <footer class="game-footer">
@@ -248,6 +261,7 @@
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
       const playerStatus = document.getElementById("player-state");
+      const chordStatus = document.getElementById("chord-status");
       const debugToggle = document.getElementById("debug-toggle");
       const muteButton = document.getElementById("audio-mute");
       const volumeControl = document.getElementById("audio-volume");
@@ -292,6 +306,14 @@
         ],
         carillon: {
           activeNotes: [],
+          puzzles: [
+            { name: "C Major", notes: ["C4", "E4", "G4"] },
+            { name: "D Suspended", notes: ["D4", "G4", "A4"] },
+            { name: "A Minor", notes: ["A4", "C4", "E4"] }
+          ],
+          puzzleIndex: 0,
+          feedback: "ready",
+          feedbackTimer: 0,
           bells: [
             { id: "bell-c4", note: "C4", frequency: 261.63, x: 335, y: 300, scale: 0.72, radius: 112, accent: "#8fe3d2", activated: false, pulse: 0 },
             { id: "bell-d4", note: "D4", frequency: 293.66, x: 405, y: 282, scale: 0.72, radius: 112, accent: "#f0d07d", activated: false, pulse: 0 },
@@ -539,6 +561,13 @@
         [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
           playTone(frequency, 0.48, "sine", 0.13, index * 0.12, frequency);
         });
+      }
+
+      function playPuzzleChord(notes) {
+        for (const note of notes) {
+          const bell = state.carillon.bells.find((item) => item.note === note);
+          playTone(bell.frequency, 0.9, "sine", 0.11, 0, bell.frequency);
+        }
       }
 
       function drawBackground(time) {
@@ -1040,14 +1069,37 @@
       }
 
       function drawCarillonReadout() {
-        const notes = state.carillon.activeNotes.length > 0
-          ? state.carillon.activeNotes.join(" · ")
+        const carillon = state.carillon;
+        const puzzle = carillon.puzzles[carillon.puzzleIndex];
+        const selectedNotes = carillon.activeNotes.length > 0
+          ? carillon.activeNotes.join(" + ")
           : "—";
-        context.fillStyle = "rgba(31, 24, 18, 0.7)";
-        context.fillRect(22, 50, 205, 20);
+        const feedback = {
+          ready: { text: "ACTIVATE THE TARGET BELLS", color: "#d5c6a9" },
+          partial: { text: `IN PROGRESS · ${carillon.activeNotes.length}/${puzzle ? puzzle.notes.length : 0} NOTES`, color: "#e5d28f" },
+          incorrect: { text: "INCORRECT · CHANGE YOUR SELECTION", color: "#ff917d" },
+          correct: { text: "CORRECT · HARMONIC CHORD", color: "#8df0ce" },
+          complete: { text: "ALL CHORDS SOLVED", color: "#8df0ce" }
+        }[carillon.feedback];
+
+        context.fillStyle = "rgba(31, 24, 18, 0.82)";
+        context.fillRect(22, 48, 300, 70);
+        context.fillStyle = "#e8cb8f";
+        context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
+        context.fillText(
+          puzzle
+            ? `CHORD ${carillon.puzzleIndex + 1}/${carillon.puzzles.length} · ${puzzle.name.toUpperCase()}`
+            : "CARILLON · MASTERED",
+          30,
+          62
+        );
         context.fillStyle = "#ead9b5";
         context.font = "10px 'Segoe UI', Arial, sans-serif";
-        context.fillText(`CARILLON  ·  ${notes}`, 30, 64);
+        context.fillText(`TARGET  ${puzzle ? puzzle.notes.join(" + ") : "—"}`, 30, 79);
+        context.fillText(`PLAYED  ${selectedNotes}`, 30, 96);
+        context.fillStyle = feedback.color;
+        context.font = "bold 9px 'Segoe UI', Arial, sans-serif";
+        context.fillText(feedback.text, 30, 111);
       }
 
       function drawReliquary(time) {
@@ -1685,10 +1737,10 @@
         context.strokeStyle = "#ffb347";
         context.strokeRect(playerBounds.x, playerBounds.y, playerBounds.width, playerBounds.height);
         context.fillStyle = "rgba(20, 15, 11, 0.8)";
-        context.fillRect(18, 54, 222, 22);
+        context.fillRect(18, 124, 222, 22);
         context.fillStyle = "#ffe2a8";
         context.font = "11px 'Segoe UI', Arial, sans-serif";
-        context.fillText("HITBOX DEBUG  ·  C TOGGLE", 28, 69);
+        context.fillText("HITBOX DEBUG  ·  C TOGGLE", 28, 139);
 
         context.fillStyle = "rgba(20, 15, 11, 0.82)";
         context.fillRect(WIDTH - 192, 52, 174, 42);
@@ -1766,6 +1818,77 @@
         }
       }
 
+      function evaluateChordPuzzle() {
+        const carillon = state.carillon;
+        const puzzle = carillon.puzzles[carillon.puzzleIndex];
+        const selectedNotes = carillon.bells
+          .filter((bell) => bell.activated)
+          .map((bell) => bell.note);
+        carillon.activeNotes = selectedNotes;
+        if (!puzzle) {
+          updateChordStatus();
+          return;
+        }
+
+        const matchesTarget = selectedNotes.length === puzzle.notes.length &&
+          puzzle.notes.every((note) => selectedNotes.includes(note));
+
+        if (matchesTarget) {
+          carillon.feedback = "correct";
+          carillon.feedbackTimer = 1.6;
+          playPuzzleChord(puzzle.notes);
+        } else if (selectedNotes.some((note) => !puzzle.notes.includes(note))) {
+          carillon.feedback = "incorrect";
+          carillon.feedbackTimer = 0;
+        } else {
+          carillon.feedback = selectedNotes.length > 0 ? "partial" : "ready";
+          carillon.feedbackTimer = 0;
+        }
+        updateChordStatus();
+      }
+
+      function updateChordStatus() {
+        const carillon = state.carillon;
+        const puzzle = carillon.puzzles[carillon.puzzleIndex];
+        const selected = carillon.activeNotes.length > 0
+          ? carillon.activeNotes.join(", ")
+          : "none";
+        const feedbackText = {
+          ready: "Activate the target bells.",
+          partial: `${carillon.activeNotes.length} target notes selected.`,
+          incorrect: "Incorrect chord. Toggle off notes that are not in the target.",
+          correct: "Correct chord. Preparing the next harmony.",
+          complete: "All chord puzzles solved."
+        }[carillon.feedback];
+
+        chordStatus.textContent = puzzle
+          ? `Chord ${carillon.puzzleIndex + 1} of ${carillon.puzzles.length}: ${puzzle.name}. Target: ${puzzle.notes.join(", ")}. Selected: ${selected}. ${feedbackText}`
+          : `All chord puzzles solved. Selected: ${selected}.`;
+      }
+
+      function updateChordPuzzle(deltaTime) {
+        const carillon = state.carillon;
+        if (carillon.feedback !== "correct") {
+          return;
+        }
+
+        carillon.feedbackTimer -= deltaTime;
+        if (carillon.feedbackTimer > 0) {
+          return;
+        }
+
+        carillon.puzzleIndex += 1;
+        for (const bell of carillon.bells) {
+          bell.activated = false;
+        }
+        carillon.activeNotes = [];
+        carillon.feedback = carillon.puzzleIndex < carillon.puzzles.length
+          ? "ready"
+          : "complete";
+        carillon.feedbackTimer = 0;
+        updateChordStatus();
+      }
+
       function interactWithNearbyTarget() {
         if (!state.input.interactQueued) {
           return;
@@ -1789,6 +1912,10 @@
           return;
         }
 
+        if (state.carillon.feedback === "correct") {
+          return;
+        }
+
         const bell = target.item;
         bell.activated = !bell.activated;
         bell.pulse = 1;
@@ -1802,6 +1929,7 @@
             }
           }
         }
+        evaluateChordPuzzle();
       }
 
       function update(deltaTime) {
@@ -1852,6 +1980,7 @@
         }
         state.gate.pulse = Math.max(0, state.gate.pulse - deltaTime * 1.8);
         interactWithNearbyTarget();
+        updateChordPuzzle(deltaTime);
         state.carillon.activeNotes = state.carillon.bells
           .filter((bell) => bell.activated)
           .map((bell) => bell.note);
@@ -1921,6 +2050,7 @@
 
       function initializeGame() {
         createEnvironment();
+        updateChordStatus();
         updateAudioControls();
         muteButton.addEventListener("click", () => {
           state.audio.muted = !state.audio.muted;
