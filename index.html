@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b17">
+  <title>THR HARMONIC DOME</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #080b17;
+      color: #e9f4ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(32, 54, 94, 0.3), transparent 58%),
+        #080b17;
+    }
+
+    .game-shell {
+      width: min(100%, 960px);
+    }
+
+    .game-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: #78e8e2;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 5vw, 38px);
+      font-weight: 650;
+      letter-spacing: 0.11em;
+      line-height: 1;
+    }
+
+    .header-note {
+      margin: 0 2px 2px 0;
+      color: #8d9bb4;
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .canvas-frame {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(126, 201, 236, 0.3);
+      border-radius: 8px;
+      background: #0c1222;
+      box-shadow:
+        0 0 0 1px rgba(11, 18, 35, 0.8),
+        0 20px 70px rgba(0, 0, 0, 0.5),
+        0 0 45px rgba(65, 156, 196, 0.1);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 8 / 5;
+    }
+
+    .game-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 13px;
+      color: #8d9bb4;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .controls strong {
+      color: #d6e8f7;
+      font-weight: 600;
+    }
+
+    .live-indicator {
+      color: #78e8e2;
+      white-space: nowrap;
+    }
+
+    .live-indicator::before {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin: 0 7px 1px 0;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 9px currentColor;
+      content: "";
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 24px 12px;
+      }
+
+      .game-header {
+        align-items: start;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .header-note {
+        text-align: left;
+      }
+
+      .game-footer {
+        flex-direction: column;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="game-header">
+      <div>
+        <p class="eyebrow">Sector 07 &nbsp; / &nbsp; Resonance field</p>
+        <h1>THR HARMONIC DOME</h1>
+      </div>
+      <p class="header-note">An atmospheric prototype</p>
+    </header>
+
+    <div class="canvas-frame">
+      <canvas
+        id="game-canvas"
+        width="960"
+        height="600"
+        aria-label="THR HARMONIC DOME game. Use arrow keys or A and D to move, and Space to jump."
+        role="img"
+      >
+        Your browser does not support HTML canvas.
+      </canvas>
+    </div>
+
+    <footer class="game-footer">
+      <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
+      <span class="live-indicator">Field online</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const WIDTH = 960;
+      const HEIGHT = 600;
+      const GROUND_Y = 505;
+      const canvas = document.getElementById("game-canvas");
+      const context = canvas.getContext("2d");
+
+      const state = {
+        lastFrame: 0,
+        elapsed: 0,
+        input: {
+          left: false,
+          right: false,
+          jumpQueued: false
+        },
+        player: {
+          x: 180,
+          y: GROUND_Y,
+          width: 28,
+          height: 48,
+          velocityY: 0,
+          speed: 250,
+          jumpStrength: 510,
+          grounded: true,
+          facing: 1
+        },
+        environment: {
+          groundY: GROUND_Y,
+          stars: [],
+          particles: []
+        }
+      };
+
+      function createEnvironment() {
+        let seed = 907;
+        const random = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        state.environment.stars = Array.from({ length: 95 }, () => ({
+          x: random() * WIDTH,
+          y: random() * 350,
+          radius: 0.5 + random() * 1.4,
+          phase: random() * Math.PI * 2
+        }));
+
+        state.environment.particles = Array.from({ length: 24 }, (_, index) => ({
+          x: 90 + index * 36 + random() * 16,
+          y: GROUND_Y - 10 - random() * 100,
+          phase: random() * Math.PI * 2,
+          speed: 0.5 + random() * 1.2
+        }));
+      }
+
+      function resizeCanvas() {
+        const bounds = canvas.getBoundingClientRect();
+        const pixelRatio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(bounds.width * pixelRatio);
+        canvas.height = Math.round(bounds.height * pixelRatio);
+        context.setTransform(
+          canvas.width / WIDTH,
+          0,
+          0,
+          canvas.height / HEIGHT,
+          0,
+          0
+        );
+      }
+
+      function drawBackground(time) {
+        const sky = context.createLinearGradient(0, 0, 0, HEIGHT);
+        sky.addColorStop(0, "#0b1123");
+        sky.addColorStop(0.58, "#18233b");
+        sky.addColorStop(1, "#10192a");
+        context.fillStyle = sky;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+
+        const glow = context.createRadialGradient(490, 300, 20, 490, 300, 400);
+        glow.addColorStop(0, "rgba(49, 109, 145, 0.2)");
+        glow.addColorStop(1, "rgba(18, 27, 46, 0)");
+        context.fillStyle = glow;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+
+        for (const star of state.environment.stars) {
+          const shimmer = 0.35 + (Math.sin(time * 1.4 + star.phase) + 1) * 0.25;
+          context.globalAlpha = shimmer;
+          context.fillStyle = "#d9f6ff";
+          context.beginPath();
+          context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.globalAlpha = 1;
+      }
+
+      function drawDome(time) {
+        const centerX = 510;
+        const baseY = GROUND_Y + 2;
+        const radiusX = 370;
+        const radiusY = 350;
+
+        context.save();
+        context.beginPath();
+        context.ellipse(centerX, baseY, radiusX, radiusY, 0, Math.PI, Math.PI * 2);
+        context.clip();
+
+        const domeFill = context.createLinearGradient(0, 155, 0, baseY);
+        domeFill.addColorStop(0, "rgba(82, 178, 210, 0.025)");
+        domeFill.addColorStop(1, "rgba(90, 195, 205, 0.13)");
+        context.fillStyle = domeFill;
+        context.fillRect(centerX - radiusX, 155, radiusX * 2, baseY - 155);
+
+        context.lineWidth = 1;
+        for (let y = baseY - 38; y > 160; y -= 42) {
+          const progress = (baseY - y) / radiusY;
+          const halfWidth = radiusX * Math.sqrt(Math.max(0, 1 - progress * progress));
+          context.strokeStyle = `rgba(103, 207, 220, ${0.07 + progress * 0.12})`;
+          context.beginPath();
+          context.ellipse(centerX, y, halfWidth, Math.max(12, halfWidth * 0.28), 0, 0, Math.PI * 2);
+          context.stroke();
+        }
+
+        for (let x = centerX - radiusX; x <= centerX + radiusX; x += 50) {
+          context.strokeStyle = "rgba(103, 207, 220, 0.11)";
+          context.beginPath();
+          context.moveTo(centerX, 155);
+          context.quadraticCurveTo(x, 325, x, baseY);
+          context.stroke();
+        }
+
+        const pulse = 0.55 + Math.sin(time * 1.3) * 0.12;
+        context.strokeStyle = `rgba(128, 237, 232, ${pulse})`;
+        context.lineWidth = 2;
+        context.shadowBlur = 18;
+        context.shadowColor = "#62e9df";
+        context.beginPath();
+        context.ellipse(centerX, baseY, radiusX, radiusY, 0, Math.PI, Math.PI * 2);
+        context.stroke();
+        context.restore();
+
+        context.fillStyle = "rgba(108, 225, 222, 0.8)";
+        context.font = "10px 'Segoe UI', Arial, sans-serif";
+        context.letterSpacing = "2px";
+        context.fillText("HARMONIC FIELD  //  STABLE", 35, 40);
+      }
+
+      function drawGround(time) {
+        const ground = context.createLinearGradient(0, GROUND_Y, 0, HEIGHT);
+        ground.addColorStop(0, "#1a2934");
+        ground.addColorStop(1, "#0b111c");
+        context.fillStyle = ground;
+        context.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+
+        context.strokeStyle = "rgba(112, 218, 218, 0.45)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(0, GROUND_Y + 0.5);
+        context.lineTo(WIDTH, GROUND_Y + 0.5);
+        context.stroke();
+
+        const offset = (time * 38) % 80;
+        for (let x = -80 + offset; x < WIDTH + 80; x += 80) {
+          context.strokeStyle = "rgba(93, 150, 165, 0.12)";
+          context.beginPath();
+          context.moveTo(x, GROUND_Y);
+          context.lineTo(x - 45, HEIGHT);
+          context.stroke();
+        }
+
+        for (const particle of state.environment.particles) {
+          const drift = Math.sin(time * particle.speed + particle.phase) * 7;
+          const alpha = 0.18 + (Math.sin(time * 1.8 + particle.phase) + 1) * 0.16;
+          context.fillStyle = `rgba(125, 232, 224, ${alpha})`;
+          context.fillRect(particle.x + drift, particle.y, 2, 2);
+        }
+      }
+
+      function drawPlayer() {
+        const player = state.player;
+        const top = player.y - player.height;
+        const bob = player.grounded ? Math.sin(state.elapsed * 5) * 1.2 : 0;
+        const centerX = player.x;
+        const centerY = top + player.height / 2 + bob;
+
+        context.save();
+        context.translate(centerX, centerY);
+        context.scale(player.facing, 1);
+
+        context.fillStyle = "rgba(0, 0, 0, 0.28)";
+        context.beginPath();
+        context.ellipse(0, player.height / 2 + 5, 20, 5, 0, 0, Math.PI * 2);
+        context.fill();
+
+        context.shadowBlur = 18;
+        context.shadowColor = "#ffb66d";
+        context.fillStyle = "#f4a66e";
+        context.beginPath();
+        context.roundRect(-player.width / 2, -player.height / 2 + 10, player.width, player.height - 10, 8);
+        context.fill();
+        context.shadowBlur = 0;
+
+        context.fillStyle = "#ffe4b9";
+        context.beginPath();
+        context.arc(0, -player.height / 2 + 8, 10, 0, Math.PI * 2);
+        context.fill();
+
+        context.fillStyle = "#25394b";
+        context.beginPath();
+        context.roundRect(-7, -player.height / 2 + 5, 14, 6, 3);
+        context.fill();
+
+        context.strokeStyle = "rgba(255, 232, 199, 0.8)";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(-7, player.height / 2);
+        context.lineTo(-8, player.height / 2 + 5);
+        context.moveTo(7, player.height / 2);
+        context.lineTo(8, player.height / 2 + 5);
+        context.stroke();
+        context.restore();
+      }
+
+      function update(deltaTime) {
+        const player = state.player;
+        const direction = Number(state.input.right) - Number(state.input.left);
+        player.x += direction * player.speed * deltaTime;
+        player.x = Math.max(player.width / 2 + 12, Math.min(WIDTH - player.width / 2 - 12, player.x));
+
+        if (direction !== 0) {
+          player.facing = direction;
+        }
+
+        if (state.input.jumpQueued && player.grounded) {
+          player.velocityY = -player.jumpStrength;
+          player.grounded = false;
+        }
+        state.input.jumpQueued = false;
+
+        if (!player.grounded) {
+          player.velocityY += 1250 * deltaTime;
+          player.y += player.velocityY * deltaTime;
+          if (player.y >= state.environment.groundY) {
+            player.y = state.environment.groundY;
+            player.velocityY = 0;
+            player.grounded = true;
+          }
+        }
+      }
+
+      function render() {
+        drawBackground(state.elapsed);
+        drawDome(state.elapsed);
+        drawGround(state.elapsed);
+        drawPlayer();
+      }
+
+      function frame(timestamp) {
+        const deltaTime = state.lastFrame === 0
+          ? 0
+          : Math.min((timestamp - state.lastFrame) / 1000, 0.033);
+        state.lastFrame = timestamp;
+        state.elapsed += deltaTime;
+
+        update(deltaTime);
+        render();
+        window.requestAnimationFrame(frame);
+      }
+
+      function handleKey(event, isPressed) {
+        const key = event.key.toLowerCase();
+        if (["arrowleft", "arrowright", "arrowup", " "].includes(key)) {
+          event.preventDefault();
+        }
+
+        if (key === "arrowleft" || key === "a") {
+          state.input.left = isPressed;
+        } else if (key === "arrowright" || key === "d") {
+          state.input.right = isPressed;
+        } else if ((key === "arrowup" || key === "w" || key === " ") && isPressed && !event.repeat) {
+          state.input.jumpQueued = true;
+        }
+      }
+
+      function initializeGame() {
+        createEnvironment();
+        resizeCanvas();
+        window.addEventListener("resize", resizeCanvas);
+        window.addEventListener("keydown", (event) => handleKey(event, true));
+        window.addEventListener("keyup", (event) => handleKey(event, false));
+        window.addEventListener("blur", () => {
+          state.input.left = false;
+          state.input.right = false;
+          state.input.jumpQueued = false;
+        });
+        window.requestAnimationFrame(frame);
+      }
+
+      initializeGame();
+    })();
+  </script>
+</body>
+</html>
