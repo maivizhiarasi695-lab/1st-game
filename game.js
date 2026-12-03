@@ -156,6 +156,7 @@
       const hudPlayerPosition = document.getElementById("hud-player-position");
       const hudMessage = document.getElementById("hud-message");
       const gameHint = document.getElementById("game-hint");
+      const headerNote = document.querySelector(".header-note");
       const stageToggle = document.getElementById("stage-selector-toggle");
       const stageOverlay = document.getElementById("stage-overlay");
       const stageClose = document.getElementById("stage-selector-close");
@@ -1416,6 +1417,14 @@
 
         state.stage.number = definition.id;
         state.stage.definition = definition;
+        const stageLabel = `LEVEL ${String(definition.id).padStart(2, "0")} · ${definition.title.toUpperCase()}`;
+        const stageNumberLabel = String(definition.id).padStart(2, "0");
+        document.title = `The HARMONIC Dome - Level ${stageNumberLabel}: ${definition.title}`;
+        headerNote.textContent = stageLabel;
+        canvas.setAttribute(
+          "aria-label",
+          `The HARMONIC Dome, Level ${stageNumberLabel}: ${definition.title}. ${definition.description} Use A and D to move, Space to jump, and E to interact with nearby bells and mosaics.`
+        );
         state.stage.scoreAtEntry = state.score;
         state.stage.completionPending = false;
         state.stage.completionNotice = "";
