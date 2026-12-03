@@ -69,7 +69,7 @@
         [[526, 435, 122], [360, 355, 128], [578, 275, 112], [386, 195, 112], [520, 115, 136]],
         [[506, 443, 140], [378, 363, 120], [566, 275, 126], [362, 203, 132], [542, 119, 120]],
         [[524, 439, 126], [366, 355, 126], [574, 283, 116], [382, 195, 118], [526, 115, 134]],
-        [[522, 439, 142], [340, 359, 136], [500, 279, 138], [352, 199, 136], [500, 119, 148]]
+        [[522, 437, 142], [340, 359, 136], [500, 279, 138], [352, 199, 136], [500, 119, 148]]
       ];
       const BELL_CONNECTIONS = [
         { from: "bell-c4", to: "bell-d4" },
@@ -86,7 +86,7 @@
       const STAGE_DEFINITIONS = [
         { id: 1, title: "First Resonance", description: "A two-note opening harmony with wide scaffold landings.", puzzles: ["openFifth"], layout: 0, tiles: [304, 736], tileWarning: 2, tileRecovery: 3, chordSeconds: 45, plasterScale: 0.9, plasterRequired: 0, connectionCount: 4, platformScale: 1, platformSpread: 1 },
         { id: 2, title: "Blueflower Echo", description: "A second interval, three unstable stones, and one cured mosaic.", puzzles: ["dFifth"], layout: 1, tiles: [272, 400, 800], tileWarning: 2, tileRecovery: 3, chordSeconds: 42, plasterScale: 0.95, plasterRequired: 1, connectionCount: 4, platformScale: 0.99, platformSpread: 1 },
-        { id: 3, title: "The Shattered Scaffolding", description: "Climb fractured stonework and timber braces, then sound the E-G interval to open the sealed gate.", puzzles: ["eGPair"], layout: 5, tiles: [128, 336, 736, 800], tileWarning: 2, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 1 },
+        { id: 3, title: "The Shattered Scaffolding", description: "Climb fractured stonework, evade eight two-second floor collapses, and sound the E-G interval.", puzzles: ["eGPair"], layout: 5, tiles: [96, 160, 272, 360, 520, 608, 736, 810], tileWarning: 2, tileRecovery: 2.9, chordSeconds: 40, plasterScale: 1.05, plasterRequired: 1, connectionCount: 5, platformScale: 0.98, platformSpread: 1 },
         { id: 4, title: "First Triad", description: "A first three-note chord over four hazards; cure one panel to open the gate.", puzzles: ["cMajor"], layout: 3, tiles: [128, 304, 736, 800], tileWarning: 1.9, tileRecovery: 2.9, chordSeconds: 38, plasterScale: 1.1, plasterRequired: 1, connectionCount: 5, platformScale: 0.97, platformSpread: 0.98 },
         { id: 5, title: "Minor Chord Trial", description: "Resolve a minor triad and cure two mosaics across four unstable stones.", puzzles: ["aMinor"], layout: 4, tiles: [128, 272, 400, 800], tileWarning: 1.85, tileRecovery: 2.8, chordSeconds: 37, plasterScale: 1.15, plasterRequired: 2, connectionCount: 6, platformScale: 0.96, platformSpread: 0.97 },
         { id: 6, title: "Twin Tones", description: "Two triads, five floor hazards, and two plaster seals.", puzzles: ["dSuspended", "cMajor"], layout: 0, tiles: [128, 272, 400, 736, 800], tileWarning: 1.8, tileRecovery: 2.8, chordSeconds: 36, plasterScale: 1.2, plasterRequired: 2, connectionCount: 6, platformScale: 0.95, platformSpread: 0.96 },
@@ -2633,8 +2633,8 @@
           if (tile.state === "ready") {
             const standingOnTile = player.grounded &&
               Math.abs(player.y - tile.y) < 0.1 &&
-              player.x >= tile.x + player.width / 2 &&
-              player.x <= tile.x + tile.width - player.width / 2;
+              playerBounds.x < tile.x + tile.width &&
+              playerBounds.x + playerBounds.width > tile.x;
             if (standingOnTile) {
               tile.state = "warning";
               tile.timer = tile.warningDuration;
