@@ -165,7 +165,7 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
-      <span class="live-indicator">Sanctuary at rest</span>
+      <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
   </main>
 
@@ -178,6 +178,7 @@
       const GROUND_Y = 505;
       const canvas = document.getElementById("game-canvas");
       const context = canvas.getContext("2d");
+      const playerStatus = document.getElementById("player-state");
 
       const state = {
         lastFrame: 0,
@@ -190,17 +191,18 @@
         player: {
           x: 480,
           y: GROUND_Y,
-          width: 28,
-          height: 48,
+          width: 32,
+          height: 56,
           velocityY: 0,
           speed: 250,
           jumpStrength: 510,
           grounded: true,
-          facing: 1
+          facing: 1,
+          animationState: "idle",
+          animationTime: 0
         },
         environment: {
           groundY: GROUND_Y,
-          stars: [],
           particles: []
         }
       };
@@ -754,47 +756,100 @@
 
       function drawPlayer() {
         const player = state.player;
-        const top = player.y - player.height;
-        const bob = player.grounded ? Math.sin(state.elapsed * 5) * 1.2 : 0;
+        const walking = player.animationState === "walking";
+        const jumping = player.animationState === "jumping";
+        const falling = player.animationState === "falling";
+        const stride = walking ? Math.sin(player.animationTime * 12) : 0;
+        const idleBreath = player.animationState === "idle"
+          ? Math.sin(player.animationTime * 3.5) * 1.1
+          : 0;
         const centerX = player.x;
-        const centerY = top + player.height / 2 + bob;
+        const centerY = player.y - player.height / 2 + idleBreath;
+
+        context.fillStyle = "rgba(18, 12, 8, 0.38)";
+        context.beginPath();
+        context.ellipse(
+          centerX,
+          GROUND_Y + 4,
+          player.grounded ? 18 : Math.max(10, 18 - (GROUND_Y - player.y) * 0.035),
+          4,
+          0,
+          0,
+          Math.PI * 2
+        );
+        context.fill();
 
         context.save();
         context.translate(centerX, centerY);
         context.scale(player.facing, 1);
 
-        context.fillStyle = "rgba(0, 0, 0, 0.28)";
-        context.beginPath();
-        context.ellipse(0, player.height / 2 + 5, 20, 5, 0, 0, Math.PI * 2);
-        context.fill();
+        const armSwing = jumping ? -8 : falling ? 9 : stride * 7;
+        const legSwing = jumping ? -3 : falling ? 3 : stride * 6;
 
-        context.shadowBlur = 18;
-        context.shadowColor = "#ffb66d";
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.strokeStyle = "#8b5034";
+        context.lineWidth = 5;
+        context.beginPath();
+        context.moveTo(-9, -5);
+        context.lineTo(-12 + armSwing, 5);
+        context.moveTo(9, -5);
+        context.lineTo(12 - armSwing, 5);
+        context.stroke();
         context.fillStyle = "#f4a66e";
         context.beginPath();
-        context.roundRect(-player.width / 2, -player.height / 2 + 10, player.width, player.height - 10, 8);
+        context.arc(-12 + armSwing, 5, 3, 0, Math.PI * 2);
+        context.arc(12 - armSwing, 5, 3, 0, Math.PI * 2);
+        context.fill();
+
+        context.shadowBlur = 12;
+        context.shadowColor = "rgba(255, 185, 111, 0.55)";
+        context.fillStyle = "#ae633f";
+        context.beginPath();
+        context.roundRect(-player.width / 2, -12, player.width, 30, 7);
         context.fill();
         context.shadowBlur = 0;
 
-        context.fillStyle = "#ffe4b9";
+        context.fillStyle = "#d29358";
+        context.fillRect(-player.width / 2 + 3, -9, player.width - 6, 4);
+        context.fillStyle = "#f0d291";
         context.beginPath();
-        context.arc(0, -player.height / 2 + 8, 10, 0, Math.PI * 2);
+        context.arc(0, -5, 2, 0, Math.PI * 2);
         context.fill();
 
-        context.fillStyle = "#25394b";
+        context.fillStyle = "#f2d5a5";
         context.beginPath();
-        context.roundRect(-7, -player.height / 2 + 5, 14, 6, 3);
+        context.arc(0, -19, 9, 0, Math.PI * 2);
         context.fill();
-
-        context.strokeStyle = "rgba(255, 232, 199, 0.8)";
-        context.lineWidth = 2;
+        context.fillStyle = "#493327";
         context.beginPath();
-        context.moveTo(-7, player.height / 2);
-        context.lineTo(-8, player.height / 2 + 5);
-        context.moveTo(7, player.height / 2);
-        context.lineTo(8, player.height / 2 + 5);
+        context.roundRect(-8, -25, 16, 5, [3, 3, 1, 1]);
+        context.fill();
+        context.fillStyle = "#d8b576";
+        context.fillRect(-5, -29, 10, 4);
+
+        context.strokeStyle = "#45352a";
+        context.lineWidth = 6;
+        context.beginPath();
+        context.moveTo(-6, 16);
+        context.lineTo(-7 - legSwing, jumping ? 23 : 26);
+        context.moveTo(6, 16);
+        context.lineTo(7 + legSwing, jumping ? 22 : 26);
+        context.stroke();
+        context.strokeStyle = "#d5a467";
+        context.lineWidth = 4;
+        context.beginPath();
+        context.moveTo(-7 - legSwing, jumping ? 23 : 26);
+        context.lineTo(-10 - legSwing, jumping ? 24 : 27);
+        context.moveTo(7 + legSwing, jumping ? 22 : 26);
+        context.lineTo(10 + legSwing, jumping ? 23 : 27);
         context.stroke();
         context.restore();
+
+        if (playerStatus.dataset.state !== player.animationState) {
+          playerStatus.dataset.state = player.animationState;
+          playerStatus.textContent = `Pilgrim · ${player.animationState}`;
+        }
       }
 
       function update(deltaTime) {
@@ -821,6 +876,16 @@
             player.velocityY = 0;
             player.grounded = true;
           }
+        }
+
+        const nextAnimationState = !player.grounded
+          ? player.velocityY < 0 ? "jumping" : "falling"
+          : direction !== 0 ? "walking" : "idle";
+        if (player.animationState !== nextAnimationState) {
+          player.animationState = nextAnimationState;
+          player.animationTime = 0;
+        } else {
+          player.animationTime += deltaTime;
         }
       }
 
