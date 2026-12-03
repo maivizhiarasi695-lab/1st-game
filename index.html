@@ -433,6 +433,296 @@
       color: #ffab8b;
     }
 
+    .menu-overlay {
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 32px);
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(162, 119, 68, 0.3), transparent 58%),
+        rgba(10, 10, 12, 0.82);
+      backdrop-filter: blur(7px);
+      opacity: 1;
+      transition: opacity 240ms ease;
+    }
+
+    .menu-overlay[hidden] {
+      display: none;
+    }
+
+    .menu-overlay.is-closing {
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .menu-dialog {
+      width: min(500px, 100%);
+      max-height: calc(100vh - 24px);
+      padding: clamp(16px, 4vw, 30px);
+      overflow-y: auto;
+      border: 1px solid rgba(226, 189, 115, 0.9);
+      border-radius: 8px;
+      background:
+        radial-gradient(ellipse at 50% 0, rgba(174, 123, 61, 0.22), transparent 58%),
+        linear-gradient(145deg, #30261e, #171c1c 57%, #282018);
+      box-shadow:
+        0 24px 80px rgba(0, 0, 0, 0.72),
+        inset 0 0 0 4px rgba(210, 169, 104, 0.1),
+        inset 0 0 28px rgba(221, 175, 103, 0.08);
+      color: #f0dfc0;
+      scrollbar-color: #947449 rgba(0, 0, 0, 0.2);
+      scrollbar-width: thin;
+      animation: menu-dialog-enter 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .menu-screen[hidden] {
+      display: none;
+    }
+
+    .menu-screen:not([hidden]) {
+      animation: menu-screen-enter 220ms ease both;
+    }
+
+    .menu-kicker {
+      margin: 0 0 9px;
+      color: #d3b77f;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .menu-title {
+      margin: 0;
+      color: #fff0cf;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(23px, 5vw, 34px);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      line-height: 1.12;
+      text-align: center;
+      text-shadow: 0 0 22px rgba(226, 189, 115, 0.22);
+    }
+
+    .menu-intro {
+      max-width: 370px;
+      margin: 12px auto 20px;
+      color: #b6aa94;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .menu-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .menu-actions-single {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 340px;
+      margin: 18px auto 0;
+    }
+
+    .menu-button {
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid rgba(210, 169, 104, 0.5);
+      border-radius: 4px;
+      background: linear-gradient(135deg, rgba(55, 42, 29, 0.96), rgba(28, 34, 32, 0.96));
+      box-shadow: inset 0 1px rgba(255, 239, 200, 0.05);
+      color: #e9d8b6;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.12em;
+      text-align: center;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+    }
+
+    .menu-button:hover:not(:disabled),
+    .menu-button:focus-visible {
+      transform: translateY(-2px);
+      border-color: #f1d58e;
+      background: linear-gradient(135deg, rgba(91, 67, 39, 0.98), rgba(38, 51, 45, 0.98));
+      color: #fff2d0;
+      outline: none;
+    }
+
+    .menu-button:disabled {
+      border-color: rgba(165, 151, 125, 0.2);
+      background: rgba(16, 18, 18, 0.55);
+      color: #777267;
+      cursor: not-allowed;
+    }
+
+    .menu-button-primary {
+      border-color: rgba(245, 211, 138, 0.9);
+      background: linear-gradient(135deg, #8b693a, #544129 58%, #34413a);
+      color: #fff0cb;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .menu-screen-title {
+      margin: 0;
+      color: #fff0cf;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(21px, 4vw, 28px);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
+    .menu-screen-copy {
+      margin: 9px auto 16px;
+      color: #b6aa94;
+      font-size: 11px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .menu-progress {
+      min-height: 14px;
+      margin: 14px 0 0;
+      color: #a79b88;
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .instruction-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin: 16px 0 12px;
+    }
+
+    .instruction-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 39px;
+      padding: 7px 9px;
+      border: 1px solid rgba(210, 169, 104, 0.24);
+      border-radius: 3px;
+      background: rgba(8, 14, 15, 0.48);
+      color: #c9b991;
+      font-size: 10px;
+    }
+
+    .instruction-item strong {
+      color: #e7c77f;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .instruction-note {
+      margin: 12px 0 0;
+      color: #b6aa94;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 11px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .sound-settings {
+      display: grid;
+      gap: 14px;
+      max-width: 340px;
+      margin: 20px auto 0;
+    }
+
+    .sound-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      color: #d3c3a2;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .sound-setting-row input[type="range"] {
+      width: 100%;
+      accent-color: #d3aa63;
+    }
+
+    .sound-volume {
+      display: grid;
+      gap: 7px;
+      color: #d3b77f;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+    }
+
+    .sound-status {
+      min-height: 14px;
+      margin: 0;
+      color: #9e947f;
+      font-size: 9px;
+      text-align: center;
+    }
+
+    .pause-toggle {
+      padding: 6px 10px;
+      border: 1px solid rgba(210, 169, 104, 0.48);
+      border-radius: 4px;
+      background: rgba(36, 27, 19, 0.82);
+      color: #e2bd73;
+      font: inherit;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .pause-toggle:hover:not(:disabled),
+    .pause-toggle:focus-visible {
+      border-color: #f1d58e;
+      background: rgba(72, 53, 32, 0.92);
+      color: #fff1ca;
+      outline: none;
+    }
+
+    .pause-toggle:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @keyframes menu-dialog-enter {
+      from {
+        transform: translateY(14px) scale(0.985);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes menu-screen-enter {
+      from {
+        transform: translateY(5px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
     .stage-overlay {
       position: absolute;
       z-index: 6;
@@ -786,6 +1076,23 @@
         gap: 8px;
       }
 
+      .menu-overlay {
+        padding: 10px;
+      }
+
+      .menu-dialog {
+        padding: 16px 13px;
+      }
+
+      .menu-actions,
+      .instruction-list {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .menu-intro {
+        margin-bottom: 14px;
+      }
+
       .hud-score-value {
         font-size: clamp(10px, 2.45cqi, 24px);
       }
@@ -854,6 +1161,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .menu-overlay,
+      .menu-dialog,
+      .menu-screen:not([hidden]),
+      .menu-button {
+        animation: none;
+        transition: none;
+      }
+
       .hud-timer[data-urgent="true"],
       .hud-state[data-state="opening"]::before,
       .hud-state[data-state="setting"]::before,
@@ -988,7 +1303,73 @@
       <button class="stage-toggle" id="stage-selector-toggle" type="button" aria-haspopup="dialog" aria-expanded="false">Stage 01 / 20</button>
       <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
+      <button class="pause-toggle" id="pause-toggle" type="button" disabled>Pause</button>
     </footer>
+
+    <div class="menu-overlay" id="menu-overlay">
+      <section class="menu-dialog" id="menu-dialog" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+        <div class="menu-screen" id="main-menu-screen">
+          <p class="menu-kicker">A Carillon Pilgrim's Tale</p>
+          <h2 class="menu-title" id="menu-title">THR HARMONIC DOME</h2>
+          <p class="menu-intro">Restore the cathedral's song. Tune the bells, tend the mosaics, and find your way through the dome.</p>
+          <div class="menu-actions">
+            <button class="menu-button menu-button-primary" id="menu-start" type="button">Start Game</button>
+            <button class="menu-button" id="menu-continue" type="button">Continue</button>
+            <button class="menu-button" id="menu-instructions" type="button">Instructions</button>
+            <button class="menu-button" id="menu-sound" type="button">Sound Settings</button>
+          </div>
+          <p class="menu-progress" id="menu-progress-status" aria-live="polite"></p>
+        </div>
+
+        <div class="menu-screen" id="pause-menu-screen" hidden>
+          <p class="menu-kicker">The dome falls quiet</p>
+          <h2 class="menu-screen-title" id="pause-title">Paused</h2>
+          <p class="menu-screen-copy">Your progress is held safely while you pause.</p>
+          <div class="menu-actions menu-actions-single">
+            <button class="menu-button menu-button-primary" id="menu-resume" type="button">Resume</button>
+            <button class="menu-button" id="menu-restart" type="button">Restart Stage</button>
+            <button class="menu-button" id="pause-instructions" type="button">Instructions</button>
+            <button class="menu-button" id="pause-sound" type="button">Sound Settings</button>
+            <button class="menu-button" id="menu-main" type="button">Return to Main Menu</button>
+          </div>
+        </div>
+
+        <div class="menu-screen" id="instructions-screen" hidden>
+          <p class="menu-kicker">A pilgrim's guide</p>
+          <h2 class="menu-screen-title" id="instructions-title">Instructions</h2>
+          <div class="instruction-list">
+            <div class="instruction-item"><strong>Move</strong><span>A / D or arrows</span></div>
+            <div class="instruction-item"><strong>Jump</strong><span>Space / W / Up</span></div>
+            <div class="instruction-item"><strong>Interact</strong><span>E near bells / mosaics</span></div>
+            <div class="instruction-item"><strong>Pause</strong><span>Esc / P</span></div>
+          </div>
+          <p class="instruction-note">Listen to the target chord and ring its bells in order. Cure the required plaster panels, then cross the acoustic gate. Unstable tiles collapse shortly after you land.</p>
+          <div class="menu-actions menu-actions-single">
+            <button class="menu-button menu-button-primary" id="instructions-back" type="button">Back</button>
+          </div>
+        </div>
+
+        <div class="menu-screen" id="sound-screen" hidden>
+          <p class="menu-kicker">The carillon's voice</p>
+          <h2 class="menu-screen-title" id="sound-title">Sound Settings</h2>
+          <p class="menu-screen-copy">Adjust the bell tones and musical effects.</p>
+          <div class="sound-settings">
+            <div class="sound-setting-row">
+              <span>Master sound</span>
+              <button class="menu-button" id="menu-audio-mute" type="button" aria-pressed="false">Mute</button>
+            </div>
+            <label class="sound-volume" for="menu-audio-volume">
+              <span>Volume</span>
+              <input id="menu-audio-volume" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Menu audio volume">
+            </label>
+            <p class="sound-status" id="menu-audio-status" aria-live="polite">Audio ready</p>
+          </div>
+          <div class="menu-actions menu-actions-single">
+            <button class="menu-button menu-button-primary" id="sound-back" type="button">Back</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
@@ -1105,6 +1486,9 @@
       const muteButton = document.getElementById("audio-mute");
       const volumeControl = document.getElementById("audio-volume");
       const audioStatus = document.getElementById("audio-status");
+      const menuAudioMute = document.getElementById("menu-audio-mute");
+      const menuVolumeControl = document.getElementById("menu-audio-volume");
+      const menuAudioStatus = document.getElementById("menu-audio-status");
       const hudScore = document.getElementById("hud-score");
       const hudElapsed = document.getElementById("hud-elapsed");
       const hudProgressCount = document.getElementById("hud-progress-count");
@@ -1133,6 +1517,36 @@
       const stageCurrentTitle = document.getElementById("stage-current-title");
       const stageCurrentDescription = document.getElementById("stage-current-description");
       const stageSaveStatus = document.getElementById("stage-save-status");
+      const pauseToggle = document.getElementById("pause-toggle");
+      const menuOverlay = document.getElementById("menu-overlay");
+      const menuDialog = document.getElementById("menu-dialog");
+      const menuScreens = {
+        main: document.getElementById("main-menu-screen"),
+        pause: document.getElementById("pause-menu-screen"),
+        instructions: document.getElementById("instructions-screen"),
+        sound: document.getElementById("sound-screen")
+      };
+      const menuScreenTitles = {
+        main: "menu-title",
+        pause: "pause-title",
+        instructions: "instructions-title",
+        sound: "sound-title"
+      };
+      const menuButtons = {
+        start: document.getElementById("menu-start"),
+        continue: document.getElementById("menu-continue"),
+        instructions: document.getElementById("menu-instructions"),
+        sound: document.getElementById("menu-sound"),
+        resume: document.getElementById("menu-resume"),
+        restart: document.getElementById("menu-restart"),
+        main: document.getElementById("menu-main"),
+        pauseInstructions: document.getElementById("pause-instructions"),
+        pauseSound: document.getElementById("pause-sound"),
+        instructionsBack: document.getElementById("instructions-back"),
+        soundBack: document.getElementById("sound-back")
+      };
+      const menuProgressStatus = document.getElementById("menu-progress-status");
+      let menuCloseTimeout = null;
       let audioContext = null;
       let masterGain = null;
 
@@ -1141,6 +1555,15 @@
         accumulator: 0,
         elapsed: 0,
         score: 0,
+        mode: "menu",
+        session: {
+          active: false
+        },
+        menu: {
+          screen: "main",
+          returnScreen: "main",
+          returnMode: "menu"
+        },
         effects: {
           particles: Array.from({ length: MAX_VISUAL_PARTICLES }, () => ({
             x: 0,
@@ -1160,6 +1583,7 @@
         stage: {
           number: 1,
           definition: STAGE_DEFINITIONS[0],
+          scoreAtEntry: 0,
           completionPending: false,
           selectorOpen: false
         },
@@ -1363,9 +1787,11 @@
         if (!audioContext) {
           const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
           if (!AudioContextConstructor) {
-            audioStatus.textContent = "Audio unavailable";
+            setAudioStatus("Audio unavailable");
             muteButton.disabled = true;
             volumeControl.disabled = true;
+            menuAudioMute.disabled = true;
+            menuVolumeControl.disabled = true;
             return null;
           }
 
@@ -1377,34 +1803,45 @@
           } catch (error) {
             audioContext = null;
             masterGain = null;
-            audioStatus.textContent = "Audio unavailable";
+            setAudioStatus("Audio unavailable");
             muteButton.disabled = true;
             volumeControl.disabled = true;
+            menuAudioMute.disabled = true;
+            menuVolumeControl.disabled = true;
             console.error("Web Audio could not be initialized.", error);
             return null;
           }
         }
 
         if (audioContext.state === "suspended") {
-          audioStatus.textContent = state.audio.muted ? "Muted" : "Starting audio";
+          setAudioStatus(state.audio.muted ? "Muted" : "Starting audio");
           audioContext.resume().then(() => {
-            audioStatus.textContent = state.audio.muted ? "Muted" : "Audio on";
+            updateAudioControls();
           }).catch((error) => {
-            audioStatus.textContent = "Audio paused";
+            setAudioStatus("Audio paused");
             console.error("Web Audio could not be resumed.", error);
           });
         } else {
-          audioStatus.textContent = state.audio.muted ? "Muted" : "Audio on";
+          setAudioStatus(state.audio.muted ? "Muted" : "Audio on");
         }
         return audioContext;
+      }
+
+      function setAudioStatus(message) {
+        audioStatus.textContent = message;
+        menuAudioStatus.textContent = message;
       }
 
       function updateAudioControls() {
         muteButton.textContent = state.audio.muted ? "Unmute" : "Mute";
         muteButton.setAttribute("aria-pressed", String(state.audio.muted));
-        audioStatus.textContent = state.audio.muted
+        menuAudioMute.textContent = state.audio.muted ? "Unmute" : "Mute";
+        menuAudioMute.setAttribute("aria-pressed", String(state.audio.muted));
+        volumeControl.value = String(state.audio.volume);
+        menuVolumeControl.value = String(state.audio.volume);
+        setAudioStatus(state.audio.muted
           ? "Muted"
-          : audioContext && audioContext.state === "running" ? "Audio on" : audioContext ? "Starting audio" : "Audio ready";
+          : audioContext && audioContext.state === "running" ? "Audio on" : audioContext ? "Starting audio" : "Audio ready");
         if (masterGain && audioContext) {
           const targetVolume = state.audio.muted ? 0 : state.audio.volume;
           masterGain.gain.setTargetAtTime(targetVolume, audioContext.currentTime, 0.02);
@@ -2185,6 +2622,9 @@
       }
 
       function setStageSelectorOpen(open, returnFocus = true) {
+        if (open && state.mode !== "playing") {
+          return;
+        }
         state.stage.selectorOpen = open;
         stageOverlay.hidden = !open;
         state.input.left = false;
@@ -2210,6 +2650,7 @@
 
         state.stage.number = definition.id;
         state.stage.definition = definition;
+        state.stage.scoreAtEntry = state.score;
         state.stage.completionPending = false;
         state.stage.selectorOpen = false;
         stageOverlay.hidden = true;
@@ -2324,7 +2765,155 @@
       }
 
       function toggleStageSelector() {
+        if (state.mode !== "playing") {
+          return;
+        }
         setStageSelectorOpen(!state.stage.selectorOpen);
+      }
+
+      function clearPlayerInput() {
+        state.input.left = false;
+        state.input.right = false;
+        state.input.jumpQueued = false;
+        state.input.interactQueued = false;
+      }
+
+      function updateMenuControls() {
+        const highestUnlocked = Math.max(...state.progress.unlockedStages);
+        const hasSavedProgress = highestUnlocked > 1 || state.progress.completedStages.length > 0;
+        menuButtons.continue.disabled = !(state.session.active || hasSavedProgress);
+        pauseToggle.disabled = state.mode !== "playing";
+        stageToggle.disabled = state.mode !== "playing";
+        menuProgressStatus.textContent = state.progress.notice ||
+          (state.session.active
+            ? `Session in progress · Stage ${String(state.stage.number).padStart(2, "0")} of 20`
+            : hasSavedProgress
+              ? `Saved progress · ${highestUnlocked} stages unlocked · ${state.progress.completedStages.length} completed`
+              : "No saved progress yet · begin a new pilgrimage");
+      }
+
+      function showMenuScreen(screen) {
+        if (menuCloseTimeout !== null) {
+          window.clearTimeout(menuCloseTimeout);
+          menuCloseTimeout = null;
+        }
+        menuOverlay.hidden = false;
+        menuOverlay.inert = false;
+        menuOverlay.removeAttribute("aria-hidden");
+        menuOverlay.classList.remove("is-closing");
+        for (const [screenName, element] of Object.entries(menuScreens)) {
+          element.hidden = screenName !== screen;
+        }
+        state.menu.screen = screen;
+        menuDialog.setAttribute("aria-labelledby", menuScreenTitles[screen]);
+        updateMenuControls();
+        const firstControl = menuScreens[screen].querySelector("button:not(:disabled), input:not(:disabled)");
+        if (firstControl) {
+          firstControl.focus();
+        }
+      }
+
+      function closeMenuOverlay() {
+        menuOverlay.classList.add("is-closing");
+        menuOverlay.inert = true;
+        menuOverlay.setAttribute("aria-hidden", "true");
+        state.menu.screen = "closed";
+        if (menuCloseTimeout !== null) {
+          window.clearTimeout(menuCloseTimeout);
+        }
+        menuCloseTimeout = window.setTimeout(() => {
+          menuOverlay.hidden = true;
+          menuCloseTimeout = null;
+        }, 240);
+        updateMenuControls();
+        pauseToggle.focus();
+      }
+
+      function openMenuSubscreen(screen) {
+        state.menu.returnScreen = state.menu.screen;
+        state.menu.returnMode = state.mode;
+        showMenuScreen(screen);
+      }
+
+      function returnFromMenuSubscreen() {
+        state.mode = state.menu.returnMode;
+        showMenuScreen(state.menu.returnScreen);
+      }
+
+      function startNewGame() {
+        setStageSelectorOpen(false, false);
+        state.mode = "playing";
+        state.session.active = true;
+        state.score = 0;
+        state.elapsed = 0;
+        state.accumulator = 0;
+        loadStage(1);
+        closeMenuOverlay();
+        showHudMessage("THE PILGRIMAGE BEGINS · LISTEN FOR THE FIRST HARMONY", "info");
+      }
+
+      function continueGame() {
+        if (state.session.active) {
+          state.mode = "playing";
+          state.accumulator = 0;
+          closeMenuOverlay();
+          return;
+        }
+        const highestUnlocked = Math.max(...state.progress.unlockedStages);
+        state.mode = "playing";
+        state.session.active = true;
+        state.score = 0;
+        state.elapsed = 0;
+        state.accumulator = 0;
+        loadStage(highestUnlocked);
+        closeMenuOverlay();
+      }
+
+      function resumeGame() {
+        if (state.mode !== "paused") {
+          return;
+        }
+        state.mode = "playing";
+        state.session.active = true;
+        state.accumulator = 0;
+        closeMenuOverlay();
+      }
+
+      function restartCurrentStage() {
+        if (state.mode !== "paused") {
+          return;
+        }
+        const stageNumber = state.stage.number;
+        state.score = state.stage.scoreAtEntry;
+        state.mode = "playing";
+        state.session.active = true;
+        state.accumulator = 0;
+        loadStage(stageNumber);
+        closeMenuOverlay();
+        showHudMessage(`STAGE ${String(stageNumber).padStart(2, "0")} RESTARTED`, "info");
+      }
+
+      function openPauseMenu() {
+        if (state.mode !== "playing") {
+          return;
+        }
+        if (state.stage.selectorOpen) {
+          setStageSelectorOpen(false, false);
+        }
+        state.mode = "paused";
+        clearPlayerInput();
+        state.accumulator = 0;
+        showMenuScreen("pause");
+      }
+
+      function returnToMainMenu() {
+        if (state.stage.selectorOpen) {
+          setStageSelectorOpen(false, false);
+        }
+        state.mode = "menu";
+        clearPlayerInput();
+        state.accumulator = 0;
+        showMenuScreen("main");
       }
 
       function getPlasterRequirementProgress() {
@@ -3744,14 +4333,16 @@
           ? 0
           : (timestamp - state.lastFrame) / 1000;
         state.lastFrame = timestamp;
-        if (!state.stage.selectorOpen) {
+        if (state.mode === "playing" && !state.stage.selectorOpen) {
           state.elapsed += frameDelta;
           state.accumulator += frameDelta;
-          while (state.accumulator >= FIXED_TIMESTEP && !state.stage.selectorOpen) {
+          while (state.accumulator >= FIXED_TIMESTEP &&
+              state.mode === "playing" &&
+              !state.stage.selectorOpen) {
             update(FIXED_TIMESTEP);
             state.accumulator -= FIXED_TIMESTEP;
           }
-          if (state.stage.selectorOpen) {
+          if (state.mode !== "playing" || state.stage.selectorOpen) {
             state.accumulator = 0;
           }
         } else {
@@ -3770,9 +4361,28 @@
           }
           return;
         }
-        if (key === "escape" && isPressed && !event.repeat) {
-          toggleStageSelector();
+        if ((key === "escape" || key === "p") && isPressed && !event.repeat) {
           event.preventDefault();
+          if (key === "escape") {
+            if (state.mode === "playing") {
+              openPauseMenu();
+            } else if (state.mode === "paused") {
+              if (state.menu.screen === "pause") {
+                resumeGame();
+              } else {
+                returnFromMenuSubscreen();
+              }
+            } else if (state.menu.screen === "instructions" || state.menu.screen === "sound") {
+              returnFromMenuSubscreen();
+            }
+          } else if (state.mode === "playing") {
+            openPauseMenu();
+          } else if (state.mode === "paused" && state.menu.screen === "pause") {
+            resumeGame();
+          }
+          return;
+        }
+        if (state.mode !== "playing") {
           return;
         }
         if (isPressed && !event.repeat && !state.audio.muted && ["a", "d", "arrowleft", "arrowright", "arrowup", "w", " ", "e"].includes(key)) {
@@ -3802,26 +4412,68 @@
         updateChordStatus();
         updateAudioControls();
         updateGameHUD();
+        updateMenuControls();
         showHudMessage(
           state.progress.notice || "CARILLON READY · PLAY THE TARGET HARMONY",
           state.progress.notice ? "warning" : "info"
         );
-        muteButton.addEventListener("click", () => {
+        const toggleMute = () => {
           state.audio.muted = !state.audio.muted;
           if (!state.audio.muted) {
             ensureAudioContext();
           }
           updateAudioControls();
-        });
-        volumeControl.addEventListener("input", () => {
-          state.audio.volume = Number(volumeControl.value);
+        };
+        const setVolume = (event) => {
+          state.audio.volume = Number(event.currentTarget.value);
           updateAudioControls();
-        });
+        };
+        muteButton.addEventListener("click", toggleMute);
+        menuAudioMute.addEventListener("click", toggleMute);
+        volumeControl.addEventListener("input", setVolume);
+        menuVolumeControl.addEventListener("input", setVolume);
         debugToggle.addEventListener("click", () => {
           setCollisionDebug(!state.debugCollisions);
         });
         stageToggle.addEventListener("click", toggleStageSelector);
+        pauseToggle.addEventListener("click", openPauseMenu);
         stageClose.addEventListener("click", () => setStageSelectorOpen(false));
+        menuButtons.start.addEventListener("click", startNewGame);
+        menuButtons.continue.addEventListener("click", continueGame);
+        menuButtons.instructions.addEventListener("click", () => openMenuSubscreen("instructions"));
+        menuButtons.sound.addEventListener("click", () => {
+          updateAudioControls();
+          openMenuSubscreen("sound");
+        });
+        menuButtons.resume.addEventListener("click", resumeGame);
+        menuButtons.restart.addEventListener("click", restartCurrentStage);
+        menuButtons.main.addEventListener("click", returnToMainMenu);
+        menuButtons.pauseInstructions.addEventListener("click", () => openMenuSubscreen("instructions"));
+        menuButtons.pauseSound.addEventListener("click", () => {
+          updateAudioControls();
+          openMenuSubscreen("sound");
+        });
+        menuButtons.instructionsBack.addEventListener("click", returnFromMenuSubscreen);
+        menuButtons.soundBack.addEventListener("click", returnFromMenuSubscreen);
+        menuOverlay.addEventListener("keydown", (event) => {
+          if (event.key !== "Tab") {
+            return;
+          }
+          const currentScreen = menuScreens[state.menu.screen];
+          if (!currentScreen) {
+            return;
+          }
+          const focusable = Array.from(currentScreen.querySelectorAll("button:not(:disabled), input:not(:disabled)"));
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        });
         stageOverlay.addEventListener("click", (event) => {
           if (event.target === stageOverlay) {
             setStageSelectorOpen(false);
@@ -3846,12 +4498,8 @@
         window.addEventListener("resize", resizeCanvas);
         window.addEventListener("keydown", (event) => handleKey(event, true));
         window.addEventListener("keyup", (event) => handleKey(event, false));
-        window.addEventListener("blur", () => {
-          state.input.left = false;
-          state.input.right = false;
-          state.input.jumpQueued = false;
-          state.input.interactQueued = false;
-        });
+        window.addEventListener("blur", clearPlayerInput);
+        showMenuScreen("main");
         window.requestAnimationFrame(frame);
       }
 
