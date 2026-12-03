@@ -69,7 +69,7 @@
         [[526, 435, 122], [360, 355, 128], [578, 275, 112], [386, 195, 112], [520, 115, 136]],
         [[506, 443, 140], [378, 363, 120], [566, 275, 126], [362, 203, 132], [542, 119, 120]],
         [[524, 439, 126], [366, 355, 126], [574, 283, 116], [382, 195, 118], [526, 115, 134]],
-        [[478, 439, 142], [340, 359, 136], [500, 279, 138], [352, 199, 136], [500, 119, 148]]
+        [[522, 439, 142], [340, 359, 136], [500, 279, 138], [352, 199, 136], [500, 119, 148]]
       ];
       const BELL_CONNECTIONS = [
         { from: "bell-c4", to: "bell-d4" },
@@ -2407,7 +2407,17 @@
           }
         }
 
-        if (axis === "y") {
+        if (axis === "x") {
+          player.x = Math.min(
+            WIDTH - player.width / 2,
+            Math.max(player.width / 2, player.x)
+          );
+        } else {
+          const topLimit = player.height + 2;
+          if (player.y < topLimit) {
+            player.y = topLimit;
+            player.velocityY = Math.max(0, player.velocityY);
+          }
           player.grounded = landed;
         }
       }
