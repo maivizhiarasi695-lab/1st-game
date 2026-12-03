@@ -90,7 +90,9 @@
 
     .game-footer {
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 16px;
       margin-top: 13px;
       color: #a79b88;
@@ -119,6 +121,41 @@
       border-color: #e2bd73;
       color: #fff0cf;
       outline: none;
+    }
+
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .audio-controls button {
+      padding: 6px 10px;
+      border: 1px solid rgba(210, 169, 104, 0.4);
+      border-radius: 999px;
+      background: rgba(36, 27, 19, 0.7);
+      color: #d7c49f;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .audio-controls button:hover,
+    .audio-controls button:focus-visible {
+      border-color: #e2bd73;
+      color: #fff0cf;
+      outline: none;
+    }
+
+    .audio-controls input {
+      width: 76px;
+      accent-color: #e2bd73;
+    }
+
+    .audio-status {
+      min-width: 62px;
+      color: #a79b88;
+      text-align: right;
     }
 
     .game-hint {
@@ -180,7 +217,7 @@
         id="game-canvas"
         width="960"
         height="600"
-        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics."
+        aria-label="THR HARMONIC DOME game. Use A and D to move, Space to jump, and E to activate nearby bells or mosaics. Activate all three mosaics to unlock the gate."
         role="img"
       >
         Your browser does not support HTML canvas.
@@ -189,7 +226,13 @@
 
     <footer class="game-footer">
       <span class="controls"><strong>MOVE</strong> &nbsp; A / D or ← / → &nbsp;&nbsp; <strong>JUMP</strong> &nbsp; SPACE</span>
-      <span class="game-hint">TILES: 2s TO CRUMBLE &middot; E BELLS / MOSAICS</span>
+      <span class="game-hint">TILES: 2s &middot; E BELLS / MOSAICS &middot; 3 MOSAICS OPEN GATE</span>
+      <div class="audio-controls" aria-label="Audio controls">
+        <button id="audio-mute" type="button" aria-pressed="false">Mute</button>
+        <label for="audio-volume">VOL</label>
+        <input id="audio-volume" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Audio volume">
+        <span class="audio-status" id="audio-status" aria-live="polite">Audio ready</span>
+      </div>
       <button class="debug-toggle" id="debug-toggle" type="button" aria-pressed="false">Hitboxes: Off (C)</button>
       <span class="live-indicator" id="player-state" aria-live="polite">Pilgrim &middot; Idle</span>
     </footer>
@@ -206,11 +249,21 @@
       const context = canvas.getContext("2d");
       const playerStatus = document.getElementById("player-state");
       const debugToggle = document.getElementById("debug-toggle");
+      const muteButton = document.getElementById("audio-mute");
+      const volumeControl = document.getElementById("audio-volume");
+      const audioStatus = document.getElementById("audio-status");
+      let audioContext = null;
+      let masterGain = null;
 
       const state = {
         lastFrame: 0,
         elapsed: 0,
         debugCollisions: false,
+        audio: {
+          muted: false,
+          volume: Number(volumeControl.value),
+          stepTimer: 0
+        },
         input: {
           left: false,
           right: false,
@@ -254,6 +307,11 @@
             { from: "bell-c4", to: "bell-e4" },
             { from: "bell-e4", to: "bell-a4" }
           ]
+        },
+        gate: {
+          unlocked: false,
+          pulse: 0,
+          collider: { id: "resonance-gate", type: "gate", x: 740, y: 378, width: 41, height: 127 }
         },
         environment: {
           groundY: GROUND_Y,
@@ -369,6 +427,118 @@
           0,
           0
         );
+      }
+
+      function ensureAudioContext() {
+        if (!audioContext) {
+          const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextConstructor) {
+            audioStatus.textContent = "Audio unavailable";
+            muteButton.disabled = true;
+            volumeControl.disabled = true;
+            return null;
+          }
+
+          try {
+            audioContext = new AudioContextConstructor();
+            masterGain = audioContext.createGain();
+            masterGain.gain.value = state.audio.muted ? 0 : state.audio.volume;
+            masterGain.connect(audioContext.destination);
+          } catch (error) {
+            audioContext = null;
+            masterGain = null;
+            audioStatus.textContent = "Audio unavailable";
+            muteButton.disabled = true;
+            volumeControl.disabled = true;
+            console.error("Web Audio could not be initialized.", error);
+            return null;
+          }
+        }
+
+        if (audioContext.state === "suspended") {
+          audioStatus.textContent = state.audio.muted ? "Muted" : "Starting audio";
+          audioContext.resume().then(() => {
+            audioStatus.textContent = state.audio.muted ? "Muted" : "Audio on";
+          }).catch((error) => {
+            audioStatus.textContent = "Audio paused";
+            console.error("Web Audio could not be resumed.", error);
+          });
+        } else {
+          audioStatus.textContent = state.audio.muted ? "Muted" : "Audio on";
+        }
+        return audioContext;
+      }
+
+      function updateAudioControls() {
+        muteButton.textContent = state.audio.muted ? "Unmute" : "Mute";
+        muteButton.setAttribute("aria-pressed", String(state.audio.muted));
+        audioStatus.textContent = state.audio.muted
+          ? "Muted"
+          : audioContext && audioContext.state === "running" ? "Audio on" : audioContext ? "Starting audio" : "Audio ready";
+        if (masterGain && audioContext) {
+          const targetVolume = state.audio.muted ? 0 : state.audio.volume;
+          masterGain.gain.setTargetAtTime(targetVolume, audioContext.currentTime, 0.02);
+        }
+      }
+
+      function playTone(frequency, duration, waveform, peakVolume, delay, endFrequency) {
+        if (state.audio.muted) {
+          return;
+        }
+        const audio = ensureAudioContext();
+        if (!audio) {
+          return;
+        }
+
+        const startTime = audio.currentTime + delay;
+        const oscillator = audio.createOscillator();
+        const envelope = audio.createGain();
+        oscillator.type = waveform;
+        oscillator.frequency.setValueAtTime(frequency, startTime);
+        if (endFrequency !== frequency) {
+          oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startTime + duration * 0.7);
+        }
+        envelope.gain.setValueAtTime(0.0001, startTime);
+        envelope.gain.exponentialRampToValueAtTime(peakVolume, startTime + 0.015);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        oscillator.connect(envelope);
+        envelope.connect(masterGain);
+        oscillator.addEventListener("ended", () => {
+          oscillator.disconnect();
+          envelope.disconnect();
+        }, { once: true });
+        oscillator.start(startTime);
+        oscillator.stop(startTime + duration + 0.02);
+      }
+
+      function playBellTone(frequency) {
+        playTone(frequency, 0.72, "sine", 0.2, 0, frequency);
+        playTone(frequency * 2.76, 0.38, "sine", 0.045, 0, frequency * 2.76);
+      }
+
+      function playFootstep() {
+        playTone(105, 0.075, "triangle", 0.12, 0, 82);
+        playTone(188, 0.04, "sine", 0.035, 0, 150);
+      }
+
+      function playJumpSound() {
+        playTone(210, 0.2, "triangle", 0.13, 0, 390);
+      }
+
+      function playMosaicSound(activated) {
+        if (activated) {
+          [523.25, 659.25, 783.99].forEach((frequency, index) => {
+            playTone(frequency, 0.28, "sine", 0.1, index * 0.07, frequency);
+          });
+        } else {
+          playTone(392, 0.16, "sine", 0.08, 0, 293.66);
+        }
+      }
+
+      function playGateUnlockSound() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+          playTone(frequency, 0.48, "sine", 0.13, index * 0.12, frequency);
+        });
       }
 
       function drawBackground(time) {
@@ -909,6 +1079,64 @@
         context.stroke();
       }
 
+      function drawGate(time) {
+        const { collider, unlocked, pulse } = state.gate;
+        const { x, y, width, height } = collider;
+        const centerX = x + width / 2;
+        const glow = context.createRadialGradient(centerX, y + height * 0.58, 4, centerX, y + height * 0.58, 74);
+        glow.addColorStop(0, `rgba(255, 218, 133, ${unlocked ? 0.24 + pulse * 0.3 : 0.025 + Math.sin(time * 2) * 0.01})`);
+        glow.addColorStop(1, "rgba(255, 218, 133, 0)");
+        context.fillStyle = glow;
+        context.fillRect(x - 64, y - 10, width + 128, height + 20);
+
+        context.fillStyle = "#201a17";
+        context.fillRect(x, y + 18, width, height - 18);
+        context.strokeStyle = unlocked ? "#e5c783" : "#80694a";
+        context.lineWidth = 8;
+        context.lineJoin = "round";
+        context.beginPath();
+        context.moveTo(x - 4, GROUND_Y);
+        context.lineTo(x - 4, y + 19);
+        context.quadraticCurveTo(centerX, y - 24, x + width + 4, y + 19);
+        context.lineTo(x + width + 4, GROUND_Y);
+        context.stroke();
+
+        if (unlocked) {
+          const opening = context.createLinearGradient(0, y + 24, 0, GROUND_Y);
+          opening.addColorStop(0, "rgba(255, 229, 163, 0.6)");
+          opening.addColorStop(1, "rgba(255, 188, 94, 0.05)");
+          context.fillStyle = opening;
+          context.fillRect(x + 5, y + 22, width - 10, height - 22);
+          context.strokeStyle = "#c9a96f";
+          context.lineWidth = 3;
+          context.beginPath();
+          context.moveTo(x + 5, y + 24);
+          context.lineTo(x + width - 5, y + 24);
+          context.stroke();
+        } else {
+          context.strokeStyle = "#b99a66";
+          context.lineWidth = 3;
+          for (let barX = x + 7; barX < x + width - 3; barX += 9) {
+            context.beginPath();
+            context.moveTo(barX, y + 24);
+            context.lineTo(barX, GROUND_Y - 2);
+            context.stroke();
+          }
+          for (const barY of [y + 48, y + 88]) {
+            context.beginPath();
+            context.moveTo(x + 4, barY);
+            context.lineTo(x + width - 4, barY);
+            context.stroke();
+          }
+        }
+
+        context.fillStyle = unlocked ? "#f5d992" : "#d0b782";
+        context.font = "9px 'Segoe UI', Arial, sans-serif";
+        context.textAlign = "center";
+        context.fillText(unlocked ? "OPEN" : "SEALED", centerX, y - 11);
+        context.textAlign = "start";
+      }
+
       function findNearestInteractionTarget() {
         const player = state.player;
         const playerY = player.y - player.height / 2;
@@ -1360,7 +1588,8 @@
 
       function getSolidColliders() {
         return state.environment.solids.concat(
-          state.environment.unstableTiles.filter((tile) => tile.state !== "collapsed")
+          state.environment.unstableTiles.filter((tile) => tile.state !== "collapsed"),
+          state.gate.unlocked ? [] : [state.gate.collider]
         );
       }
 
@@ -1424,7 +1653,9 @@
         context.lineWidth = 2;
         context.setLineDash([]);
         for (const solid of getSolidColliders()) {
-          context.strokeStyle = solid.type === "wall" ? "#ff6d6d" : "#7ff0a7";
+          context.strokeStyle = solid.type === "wall"
+            ? "#ff6d6d"
+            : solid.type === "gate" ? "#ffe06e" : "#7ff0a7";
           context.strokeRect(solid.x, solid.y, solid.width, solid.height);
         }
         context.setLineDash([6, 4]);
@@ -1549,6 +1780,12 @@
         if (target.kind === "mosaic") {
           target.item.activated = !target.item.activated;
           target.item.pulse = 1;
+          playMosaicSound(target.item.activated);
+          if (!state.gate.unlocked && state.mosaics.every((mosaic) => mosaic.activated)) {
+            state.gate.unlocked = true;
+            state.gate.pulse = 1;
+            playGateUnlockSound();
+          }
           return;
         }
 
@@ -1556,6 +1793,7 @@
         bell.activated = !bell.activated;
         bell.pulse = 1;
         if (bell.activated) {
+          playBellTone(bell.frequency);
           for (const connection of state.carillon.connections) {
             if (connection.from === bell.id || connection.to === bell.id) {
               const connectedId = connection.from === bell.id ? connection.to : connection.from;
@@ -1569,7 +1807,9 @@
       function update(deltaTime) {
         const player = state.player;
         const direction = Number(state.input.right) - Number(state.input.left);
+        const previousX = player.x;
         movePlayerAxis(player, direction * player.speed * deltaTime, "x");
+        const movedHorizontally = Math.abs(player.x - previousX) > 0.1;
 
         if (direction !== 0) {
           player.facing = direction;
@@ -1578,12 +1818,22 @@
         if (state.input.jumpQueued && player.grounded) {
           player.velocityY = -player.jumpStrength;
           player.grounded = false;
+          playJumpSound();
         }
         state.input.jumpQueued = false;
 
         player.grounded = false;
         player.velocityY += 1250 * deltaTime;
         movePlayerAxis(player, player.velocityY * deltaTime, "y");
+        if (direction !== 0 && movedHorizontally && player.grounded) {
+          state.audio.stepTimer -= deltaTime;
+          if (state.audio.stepTimer <= 0) {
+            playFootstep();
+            state.audio.stepTimer = 0.32;
+          }
+        } else {
+          state.audio.stepTimer = 0;
+        }
         if (player.y > HEIGHT + player.height) {
           player.x = player.spawnX;
           player.y = player.spawnY;
@@ -1600,6 +1850,7 @@
         for (const bell of state.carillon.bells) {
           bell.pulse = Math.max(0, bell.pulse - deltaTime * 1.8);
         }
+        state.gate.pulse = Math.max(0, state.gate.pulse - deltaTime * 1.8);
         interactWithNearbyTarget();
         state.carillon.activeNotes = state.carillon.bells
           .filter((bell) => bell.activated)
@@ -1628,6 +1879,7 @@
         drawScaffolding();
         drawCoursePlatforms();
         drawGround(state.elapsed);
+        drawGate(state.elapsed);
         drawReliquary(state.elapsed);
         drawPlayer();
         drawCollisionDebug();
@@ -1647,6 +1899,9 @@
 
       function handleKey(event, isPressed) {
         const key = event.key.toLowerCase();
+        if (isPressed && !event.repeat && !state.audio.muted && ["a", "d", "arrowleft", "arrowright", "arrowup", "w", " ", "e"].includes(key)) {
+          ensureAudioContext();
+        }
         if (["arrowleft", "arrowright", "arrowup", " ", "c"].includes(key)) {
           event.preventDefault();
         }
@@ -1666,6 +1921,18 @@
 
       function initializeGame() {
         createEnvironment();
+        updateAudioControls();
+        muteButton.addEventListener("click", () => {
+          state.audio.muted = !state.audio.muted;
+          if (!state.audio.muted) {
+            ensureAudioContext();
+          }
+          updateAudioControls();
+        });
+        volumeControl.addEventListener("input", () => {
+          state.audio.volume = Number(volumeControl.value);
+          updateAudioControls();
+        });
         debugToggle.addEventListener("click", () => {
           setCollisionDebug(!state.debugCollisions);
         });
